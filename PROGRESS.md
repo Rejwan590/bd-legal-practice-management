@@ -3,6 +3,11 @@
 Rule: read ARCHITECTURE.md and this file before starting. Update this file before stopping. Never put secrets or real client data here.
 
 ## Current status
+- [x] **Staged Staff Permissions with Apply / Discard (`SettingsScreen.tsx`)**:
+  - Updated `src/modules/settings/SettingsScreen.tsx` so toggling individual staff permissions stages changes locally in `pendingPermissions` without calling `updatePermissions` or `refreshState()` on every click (eliminating UI blinking).
+  - Added **Unsaved permission changes** badge plus **Discard** and **Apply** buttons (`settings.applyPermissions`, `settings.discardChanges`, `settings.unsavedPermissions` in `src/locales/en.json` and `src/locales/bn.json`) to save all selected permission changes in one batch.
+  - Verified `npm run lint`, `npm run test:health` (`89 passed, 0 failed`), and `npm run build:pages`.
+
 - [x] **PWA Service Worker Cross-Origin API Bypass (`public/sw.js`)**:
   - Updated `public/sw.js` (`CACHE_NAME = 'echamber-shell-v2'`) to return early for `url.origin !== self.location.origin` so cross-origin Worker API calls (`/auth/me`, `/api/*`, Supabase) bypass Service Worker interception while keeping network-first HTML navigation and `/admin/` isolation intact.
   - Verified `npm run lint`, `npm run test:health` (`89 passed, 0 failed`), and `npm run build:pages`.

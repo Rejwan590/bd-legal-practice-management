@@ -64,6 +64,8 @@ export const SettingsScreen: React.FC = () => {
 
   // Staff View mode: tree vs list
   const [staffViewMode, setStaffViewMode] = useState<'tree' | 'list'>('tree');
+  const [pendingPermissions, setPendingPermissions] = useState<Record<string, PermissionKey[]>>({});
+  const [savingPermissionsFor, setSavingPermissionsFor] = useState<string | null>(null);
 
   // Add / Edit Staff Modal state
   const [userModalOpen, setUserModalOpen] = useState(false);
@@ -211,21 +213,65 @@ export const SettingsScreen: React.FC = () => {
     const target = users.find((u) => u.id === targetUserId);
     if (!target) return;
 
-    const exists = target.permissions.includes(perm);
+    const currentDraft = pendingPermissions[targetUserId] ?? target.permissions;
+    const exists = currentDraft.includes(perm);
     const updated = exists
-      ? target.permissions.filter((p) => p !== perm)
-      : [...target.permissions, perm];
+      ? currentDraft.filter((p) => p !== perm)
+      : [...currentDraft, perm];
 
+    const savedSet = new Set(target.permissions);
+    const matchesSaved =
+      updated.length === savedSet.size && updated.every((p) => savedSet.has(p));
+
+    setPendingPermissions((prev) => {
+      if (matchesSaved) {
+        const next = { ...prev };
+        delete next[targetUserId];
+        return next;
+      }
+      return { ...prev, [targetUserId]: updated };
+    });
+  };
+
+  const handleDiscardStaffPermissions = (targetUserId: string) => {
+    setPendingPermissions((prev) => {
+      const next = { ...prev };
+      delete next[targetUserId];
+      return next;
+    });
+  };
+
+  const handleApplyStaffPermissions = async (targetUserId: string) => {
+    if (!canManageUsers) return;
+    if (isReadOnly) {
+      setErrorMsg(t('subscription.readOnlyBlockedAction'));
+      return;
+    }
+
+    const updated = pendingPermissions[targetUserId];
+    if (!updated) return;
+
+    setSavingPermissionsFor(targetUserId);
+    setErrorMsg(null);
     try {
       await repos.user.updatePermissions({ currentUser }, targetUserId, updated);
       setUsers((prev) =>
         prev.map((u) => (u.id === targetUserId ? { ...u, permissions: updated } : u))
       );
+      setPendingPermissions((prev) => {
+        const next = { ...prev };
+        delete next[targetUserId];
+        return next;
+      });
       await refreshState();
+      setSuccessMsg(t('settings.saveSuccess'));
+      setTimeout(() => setSuccessMsg(null), 3000);
     } catch (err: unknown) {
       if (err instanceof Error) {
         setErrorMsg(err.message);
       }
+    } finally {
+      setSavingPermissionsFor(null);
     }
   };
 
@@ -245,6 +291,7 @@ export const SettingsScreen: React.FC = () => {
           targetUser.id,
           preset.permissions as PermissionKey[]
         );
+        handleDiscardStaffPermissions(targetUser.id);
       }
       await loadData();
       await refreshState();
@@ -1084,21 +1131,63 @@ export const SettingsScreen: React.FC = () => {
 
                 {/* Permissions Checklist */}
                 <div className="mt-3">
-                  <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider block mb-2">
-                    {t('settings.permissionsList')} (
-                    {user.role === 'Owner'
-                      ? 'Unrestricted (All Granted)'
-                      : `${user.permissions.length} Granted`}
-                    ):
-                  </span>
+                  {(() => {
+                    const draftPerms = pendingPermissions[user.id];
+                    const hasPendingPerms = Boolean(draftPerms);
+                    const effectivePermissions = draftPerms ?? user.permissions;
+                    const isSavingPerms = savingPermissionsFor === user.id;
 
-                  <PermissionGroupCollapsible
-                    user={user}
-                    currentUser={currentUser}
-                    canManageUsers={canManageUsers}
-                    isReadOnly={isReadOnly}
-                    onTogglePermission={handleToggleStaffPermission}
-                  />
+                    return (
+                      <>
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                              {t('settings.permissionsList')} (
+                              {user.role === 'Owner'
+                                ? 'Unrestricted (All Granted)'
+                                : `${effectivePermissions.length} Granted`}
+                              ):
+                            </span>
+                            {hasPendingPerms && (
+                              <span className="px-2 py-0.5 text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 rounded-full">
+                                {t('settings.unsavedPermissions')}
+                              </span>
+                            )}
+                          </div>
+
+                          {hasPendingPerms && (
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={isSavingPerms}
+                                onClick={() => handleDiscardStaffPermissions(user.id)}
+                                className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg transition disabled:opacity-50"
+                              >
+                                {t('settings.discardChanges')}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isSavingPerms}
+                                onClick={() => handleApplyStaffPermissions(user.id)}
+                                className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition disabled:opacity-50"
+                              >
+                                <Save className="w-3.5 h-3.5" />
+                                {isSavingPerms ? t('common.loading') : t('settings.applyPermissions')}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        <PermissionGroupCollapsible
+                          user={{ ...user, permissions: effectivePermissions }}
+                          currentUser={currentUser}
+                          canManageUsers={canManageUsers}
+                          isReadOnly={isReadOnly}
+                          onTogglePermission={handleToggleStaffPermission}
+                        />
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
             );
