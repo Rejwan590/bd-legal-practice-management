@@ -3,6 +3,10 @@
 Rule: read ARCHITECTURE.md and this file before starting. Update this file before stopping. Never put secrets or real client data here.
 
 ## Current status
+- [x] **PWA Service Worker Cross-Origin API Bypass (`public/sw.js`)**:
+  - Updated `public/sw.js` (`CACHE_NAME = 'echamber-shell-v2'`) to return early for `url.origin !== self.location.origin` so cross-origin Worker API calls (`/auth/me`, `/api/*`, Supabase) bypass Service Worker interception while keeping network-first HTML navigation and `/admin/` isolation intact.
+  - Verified `npm run lint`, `npm run test:health` (`89 passed, 0 failed`), and `npm run build:pages`.
+
 - [x] **Client Profile Billing Tab Layout & Count Fix + Health Check REST-Mode Guard (`cloudflare` branch)**:
   - **Client Profile Billing Tab (`src/modules/clients/ClientProfileView.tsx`)**:
     - Fixed missing container padding on the Billing tab panel (`p-4 sm:p-6` instead of `pt-2`) so `MattersBillingLedger` no longer collides with the outer card border.
