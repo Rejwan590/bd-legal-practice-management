@@ -3,6 +3,16 @@
 Rule: read ARCHITECTURE.md and this file before starting. Update this file before stopping. Never put secrets or real client data here.
 
 ## Current status
+- [x] **Safari (iOS & macOS) First-Party API Domain & Cookie ITP Fix (`cloudflare` branch)**:
+  - **Root Cause**: Safari's Intelligent Tracking Prevention (ITP) blocks third-party `SameSite=None` cookies set by `bdlegal-api.lawyers-e-chamber.workers.dev` when accessed from `https://lawyersechamber.app`, causing immediate 401 redirects back to login after sign-in.
+  - **First-Party Custom Domain (`api.lawyersechamber.app`)**:
+    - Added `routes = [{ pattern = "api.lawyersechamber.app", custom_domain = true }]` to `server-cloudflare/wrangler.toml`.
+    - Updated `.env.production` (`VITE_API_BASE_URL=https://api.lawyersechamber.app/api/v1`) and `admin-app/.env.production` (`VITE_API_URL=https://api.lawyersechamber.app`).
+  - **First-Party `SameSite=Lax` Cookie Handling (`server-cloudflare/src/utils/cookies.ts`)**:
+    - Updated `auth.ts` and `admin.ts` to issue `Domain=.lawyersechamber.app; SameSite=Lax; HttpOnly; Secure` cookies for `lawyersechamber.app` origins (100% immune to Safari ITP blocking), while preserving `SameSite=None` for `pages.dev`/`localhost`.
+  - **Service Worker Cross-Origin Guard (`public/sw.js`)**:
+    - Added `if (url.origin !== self.location.origin) return;` so cross-origin API calls are never intercepted by the Service Worker.
+
 - [x] **Staged Staff Permissions with Apply / Discard (`SettingsScreen.tsx`)**:
   - Updated `src/modules/settings/SettingsScreen.tsx` so toggling individual staff permissions stages changes locally in `pendingPermissions` without calling `updatePermissions` or `refreshState()` on every click (eliminating UI blinking).
   - Added **Unsaved permission changes** badge plus **Discard** and **Apply** buttons (`settings.applyPermissions`, `settings.discardChanges`, `settings.unsavedPermissions` in `src/locales/en.json` and `src/locales/bn.json`) to save all selected permission changes in one batch.

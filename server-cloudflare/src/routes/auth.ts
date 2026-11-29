@@ -15,6 +15,7 @@ import {
   normalizeUserPermissions,
 } from '../utils/security';
 import { buildAuditEntry } from '../utils/audit';
+import { getAuthCookieOptions, getAuthDeleteCookieOptions } from '../utils/cookies';
 import { eq, and, isNull } from 'drizzle-orm';
 
 export const authRouter = new Hono<{ Bindings: Env; Variables: any }>();
@@ -246,13 +247,7 @@ authRouter.post('/login', async (c) => {
   });
 
   if (deviceResult.status !== 200) {
-    setCookie(c, 'device_key', deviceResult.deviceKey, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'None',
-      path: '/',
-      maxAge: 365 * 24 * 60 * 60,
-    });
+    setCookie(c, 'device_key', deviceResult.deviceKey, getAuthCookieOptions(c.req.header('origin'), 365 * 24 * 60 * 60));
     return c.json(
       {
         error: deviceResult.error,
@@ -300,20 +295,9 @@ authRouter.post('/login', async (c) => {
   ] as any);
 
   // Set access_token before device_key so single-cookie extractors reading first cookie receive access_token
-  setCookie(c, 'access_token', token, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'None',
-    path: '/',
-    maxAge: 7 * 24 * 60 * 60,
-  });
-  setCookie(c, 'device_key', deviceResult.deviceKey, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'None',
-    path: '/',
-    maxAge: 365 * 24 * 60 * 60,
-  });
+  const origin = c.req.header('origin');
+  setCookie(c, 'access_token', token, getAuthCookieOptions(origin, 7 * 24 * 60 * 60));
+  setCookie(c, 'device_key', deviceResult.deviceKey, getAuthCookieOptions(origin, 365 * 24 * 60 * 60));
 
   return c.json({
     user: {
@@ -457,6 +441,6 @@ authRouter.post('/logout', async (c) => {
     }
   }
 
-  deleteCookie(c, 'access_token', { path: '/' });
+  deleteCookie(c, 'access_token', getAuthDeleteCookieOptions(c.req.header('origin')));
   return c.json({ message: 'Logged out successfully' });
 });

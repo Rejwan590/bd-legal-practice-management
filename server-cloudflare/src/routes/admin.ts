@@ -10,6 +10,7 @@ import { signAdminToken } from '../utils/jwt';
 import { calculateMonthlyPriceBdt } from '../utils/pricing';
 import { generateSecureTemporaryPassword, ALL_OWNER_PERMISSIONS } from '../utils/security';
 import { buildAdminAuditEntry, buildAuditEntry } from '../utils/audit';
+import { getAuthCookieOptions, getAuthDeleteCookieOptions } from '../utils/cookies';
 import { eq, isNull, desc, and, sql, asc } from 'drizzle-orm';
 
 export const adminRouter = new Hono<{ Bindings: Env; Variables: any }>();
@@ -73,13 +74,7 @@ adminRouter.post('/auth/login', async (c) => {
     c.env.ADMIN_JWT_SECRET || 'test-admin-jwt-secret-min-32-chars-long'
   );
 
-  setCookie(c, 'admin_access_token', token, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'None',
-    path: '/',
-    maxAge: 8 * 60 * 60,
-  });
+  setCookie(c, 'admin_access_token', token, getAuthCookieOptions(c.req.header('origin'), 8 * 60 * 60));
 
   return c.json({
     success: true,
@@ -96,7 +91,7 @@ adminRouter.get('/auth/me', adminAuthMiddleware, (c) => {
 });
 
 adminRouter.post('/auth/logout', (c) => {
-  deleteCookie(c, 'admin_access_token', { path: '/' });
+  deleteCookie(c, 'admin_access_token', getAuthDeleteCookieOptions(c.req.header('origin')));
   return c.json({ message: 'Logged out' });
 });
 

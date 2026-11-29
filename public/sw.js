@@ -40,6 +40,11 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
 
+  // 0. HARD INVARIANT: NEVER intercept cross-origin requests (API, analytics, external fonts)
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+
   // 1. HARD INVARIANT: NEVER intercept Super Admin routes
   if (url.pathname.startsWith('/admin')) {
     return;
