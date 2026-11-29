@@ -1,31 +1,17 @@
-function isFirstPartyLawyersEchamber(originHeader: string | undefined): boolean {
-  if (!originHeader) return false;
-  try {
-    const host = new URL(originHeader).hostname;
-    return host === 'lawyersechamber.app' || host.endsWith('.lawyersechamber.app');
-  } catch {
-    return false;
-  }
-}
-
-export function getAuthCookieOptions(originHeader: string | undefined, maxAgeSeconds: number) {
-  const isFirstPartyDomain = isFirstPartyLawyersEchamber(originHeader);
+export function getAuthCookieOptions(_originHeader: string | undefined, maxAgeSeconds: number) {
   return {
     httpOnly: true,
     secure: true,
-    sameSite: isFirstPartyDomain ? ('Lax' as const) : ('None' as const),
-    ...(isFirstPartyDomain ? { domain: '.lawyersechamber.app' } : {}),
+    sameSite: 'None' as const,
     path: '/',
     maxAge: maxAgeSeconds,
   };
 }
 
-export function getAuthDeleteCookieOptions(originHeader: string | undefined) {
-  const isFirstPartyDomain = isFirstPartyLawyersEchamber(originHeader);
+export function getAuthDeleteCookieOptions(_originHeader: string | undefined) {
   return {
     path: '/',
     secure: true,
-    sameSite: isFirstPartyDomain ? ('Lax' as const) : ('None' as const),
-    ...(isFirstPartyDomain ? { domain: '.lawyersechamber.app' } : {}),
+    sameSite: 'None' as const,
   };
 }

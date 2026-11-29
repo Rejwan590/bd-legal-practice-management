@@ -4,7 +4,7 @@
  * Guard: Bypasses /admin/ (Super Admin) and /api/ (REST API) completely.
  */
 
-const CACHE_NAME = 'echamber-shell-v2';
+const CACHE_NAME = 'echamber-shell-v3';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
@@ -55,8 +55,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. HARD INVARIANT: NEVER cache backend REST API calls or mutating requests
-  if (url.pathname.startsWith('/api') || request.method !== 'GET') {
+  // 3. HARD INVARIANT: NEVER cache backend REST API / auth calls or mutating requests
+  if (url.pathname.startsWith('/api') || url.pathname.startsWith('/auth') || request.method !== 'GET') {
     return;
   }
 
