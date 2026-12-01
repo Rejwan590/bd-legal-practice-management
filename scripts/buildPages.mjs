@@ -30,7 +30,7 @@ function main() {
     fs.cpSync(adminAssetsDir, path.join(targetAdminDir, 'assets'), { recursive: true });
   }
 
-  // SPA fallback for /admin/* subpaths and security headers for Cloudflare Pages.
+  // SPA fallback for /admin/* subpaths and security/cache headers for Cloudflare Pages.
   fs.writeFileSync(
     path.join(rootDistDir, '_redirects'),
     '/admin/* /admin/index.html 200\n',
@@ -43,6 +43,18 @@ function main() {
       '  X-Frame-Options: DENY',
       '  X-Content-Type-Options: nosniff',
       '  Referrer-Policy: strict-origin-when-cross-origin',
+      '',
+      '/',
+      '  Cache-Control: no-cache, no-store, must-revalidate',
+      '',
+      '/index.html',
+      '  Cache-Control: no-cache, no-store, must-revalidate',
+      '',
+      '/sw.js',
+      '  Cache-Control: no-cache, no-store, must-revalidate',
+      '',
+      '/assets/*',
+      '  Cache-Control: public, max-age=31536000, immutable',
       '',
     ].join('\n'),
     'utf8'

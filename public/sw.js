@@ -4,7 +4,7 @@
  * Guard: Bypasses /admin/ (Super Admin) and /api/ (REST API) completely.
  */
 
-const CACHE_NAME = 'echamber-shell-v4';
+const CACHE_NAME = 'echamber-shell-v5';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
@@ -76,7 +76,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 5. Static Assets (/assets/*): Cache-first with network fallback
+  // 5. Static Assets (/assets/*): Cache-first with network fallback (never cache HTML SPA fallbacks as assets)
   if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/')) {
     event.respondWith(
       caches.match(request).then((cachedResponse) => {
@@ -84,6 +84,10 @@ self.addEventListener('fetch', (event) => {
           return cachedResponse;
         }
         return fetch(request).then((networkResponse) => {
+          const contentType = (networkResponse.headers.get('content-type') || '').toLowerCase();
+          if (url.pathname.startsWith('/assets/') && contentType.includes('text/html')) {
+            return new Response('Stale asset chunk', { status: 404, statusText: 'Not Found' });
+          }
           if (networkResponse && networkResponse.status === 200) {
             const responseToCache = networkResponse.clone();
             caches.open(CACHE_NAME).then((cache) => {
