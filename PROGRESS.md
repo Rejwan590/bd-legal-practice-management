@@ -3,6 +3,10 @@
 Rule: read ARCHITECTURE.md and this file before starting. Update this file before stopping. Never put secrets or real client data here.
 
 ## Current status
+- [x] **Remove Redundant Revise Fee Button (`MattersBillingLedger.tsx`)**:
+  - Removed the duplicate **Revise Amount** button and `ReviseAgreementModal` wiring from `src/modules/billing/MattersBillingLedger.tsx` (and omitted `onReviseAgreement` on `BillingRecordDetailModal`), consolidating fee revisions into `EditAgreementModal`.
+  - Verified `npm run lint`, `npm run test:health` (`89 total, 89 passed, 0 failed`), and `npm run build:pages`.
+
 - [x] **Fix Archived Client Restore & Service Worker Fallback Response (`cloudflare` branch)**:
   - Fixed `POST /api/v1/clients/:id/restore` in `server-cloudflare/src/routes/clients.ts` to clear `archived: false` alongside `deletedAt: null` (matching Express server behavior so archived clients restore cleanly).
   - Fixed `public/sw.js` (`CACHE_NAME = 'echamber-shell-v4'`) so failed `fetch()` fallbacks return `Response.error()` when `caches.match()` returns `undefined`, preventing `Uncaught (in promise) TypeError: Failed to convert value to 'Response'`.

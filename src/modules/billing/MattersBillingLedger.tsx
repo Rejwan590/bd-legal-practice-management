@@ -19,7 +19,6 @@ import {
   Search,
   Eye,
   Edit2,
-  History,
   CheckCircle2,
   Ban,
   Link2,
@@ -46,7 +45,6 @@ function formatLedgerDate(dateStr: string, lang: string): string {
 import { TablePagination } from '../../components/responsive/TablePagination';
 import { CreateAgreementModal } from './CreateAgreementModal';
 import { EditAgreementModal } from './EditAgreementModal';
-import { ReviseAgreementModal } from './ReviseAgreementModal';
 import { RecordPaymentModal } from './RecordPaymentModal';
 import { AddExpenseModal } from './AddExpenseModal';
 import { AttachPaymentModal } from './AttachPaymentModal';
@@ -100,7 +98,6 @@ export const MattersBillingLedger: React.FC<MattersBillingLedgerProps> = ({
   // Modal state
   const [createAgreementOpen, setCreateAgreementOpen] = useState(false);
   const [editAgreementTarget, setEditAgreementTarget] = useState<AgreementRecord | null>(null);
-  const [reviseAgreementTarget, setReviseAgreementTarget] = useState<AgreementRecord | null>(null);
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false);
   const [paymentDefaultAgreementId, setPaymentDefaultAgreementId] = useState<string | null>(null);
   const [paymentDefaultClientId, setPaymentDefaultClientId] = useState<string | null>(null);
@@ -705,14 +702,6 @@ export const MattersBillingLedger: React.FC<MattersBillingLedgerProps> = ({
                                     </button>
                                     <button
                                       type="button"
-                                      onClick={() => setReviseAgreementTarget(agr)}
-                                      title={t('billing.revise', 'Revise Amount')}
-                                      className="p-2 text-slate-700 hover:bg-slate-100 rounded-lg min-h-[36px] min-w-[36px] inline-flex items-center justify-center"
-                                    >
-                                      <History className="w-3.5 h-3.5" />
-                                    </button>
-                                    <button
-                                      type="button"
                                       onClick={() =>
                                         setVoidTarget({
                                           kind: 'agreement',
@@ -1022,13 +1011,6 @@ export const MattersBillingLedger: React.FC<MattersBillingLedgerProps> = ({
         onSuccess={handleMutationSuccess}
       />
 
-      <ReviseAgreementModal
-        isOpen={Boolean(reviseAgreementTarget)}
-        agreement={reviseAgreementTarget}
-        onClose={() => setReviseAgreementTarget(null)}
-        onSuccess={handleMutationSuccess}
-      />
-
       <RecordPaymentModal
         isOpen={recordPaymentOpen}
         clientId={paymentDefaultClientId ?? clientId}
@@ -1070,7 +1052,6 @@ export const MattersBillingLedger: React.FC<MattersBillingLedgerProps> = ({
         isReadOnly={isReadOnly}
         onClose={() => setDetailTarget(null)}
         onEditAgreement={(agr) => setEditAgreementTarget(agr)}
-        onReviseAgreement={(agr) => setReviseAgreementTarget(agr)}
         onRecordPaymentForAgreement={(agr) => {
           setPaymentDefaultAgreementId(agr.id);
           setPaymentDefaultClientId(agr.clientId);
