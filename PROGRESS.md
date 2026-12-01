@@ -3,6 +3,10 @@
 Rule: read ARCHITECTURE.md and this file before starting. Update this file before stopping. Never put secrets or real client data here.
 
 ## Current status
+- [x] **Fix Date-Sensitive `file-004` `dueBackAt` Seed in `mockStore.ts`**:
+  - Replaced hardcoded `dueBackAt: '2026-11-25T17:00:00.000Z'` on `file-004` (`F-000104`) in `src/data/mockStore.ts` with a relative future timestamp (`new Date(Date.now() + 14 * 86_400_000).toISOString()`) so `file-overdue-alert` never expires when the calendar crosses a fixed date.
+  - Verified `npm run lint` and `npm run test:health` (`89 total, 89 passed, 0 failed`).
+
 - [x] **Safari (iOS & macOS) First-Party API Domain & Cookie ITP Fix (`cloudflare` branch)**:
   - **Root Cause**: Safari's Intelligent Tracking Prevention (ITP) blocks third-party `SameSite=None` cookies set by `bdlegal-api.lawyers-e-chamber.workers.dev` when accessed from `https://lawyersechamber.app`, causing immediate 401 redirects back to login after sign-in.
   - **First-Party Custom Domain (`api.lawyersechamber.app`)**:
