@@ -79,6 +79,7 @@ jobs:
       - name: Apply landing site schema & seed if empty (remote D1)
         run: |
           npx --prefix server-cloudflare wrangler d1 execute bdlegal-d1-prod --remote --yes -c server-cloudflare/wrangler.toml --file=server-cloudflare/migrations/0005_landing_site.sql
+          npx --prefix server-cloudflare wrangler d1 execute bdlegal-d1-prod --remote --yes -c server-cloudflare/wrangler.toml --file=server-cloudflare/migrations/0006_professional_12_devices.sql
           npx tsx server-cloudflare/scripts/seedLandingSite.ts --sql-ignore --out /tmp/seed_landing.sql
           npx --prefix server-cloudflare wrangler d1 execute bdlegal-d1-prod --remote --yes -c server-cloudflare/wrangler.toml --file=/tmp/seed_landing.sql
 

@@ -85,7 +85,7 @@ async function main() {
     const plans = [
       ['solo', 'Solo', 1, 599, 2, 2, 2, 'active'],
       ['chamber', 'Chamber', 1, 1299, 5, 5, 5, 'active'],
-      ['professional', 'Professional', 1, 2499, 12, 12, 10, 'active'],
+      ['professional', 'Professional', 1, 2499, 12, 12, 12, 'active'],
       ['annual-standard', 'Chambers Annual License (Legacy)', 12, 50000, 10, 10, 5, 'archived'],
     ];
 
