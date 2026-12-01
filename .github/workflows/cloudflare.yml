@@ -76,6 +76,12 @@ jobs:
       - name: Install server-cloudflare dependencies
         run: npm ci --prefix server-cloudflare
 
+      - name: Apply landing site schema & seed if empty (remote D1)
+        run: |
+          npx --prefix server-cloudflare wrangler d1 execute bdlegal-d1-prod --remote --yes -c server-cloudflare/wrangler.toml --file=server-cloudflare/migrations/0005_landing_site.sql
+          npx tsx server-cloudflare/scripts/seedLandingSite.ts --sql-ignore --out /tmp/seed_landing.sql
+          npx --prefix server-cloudflare wrangler d1 execute bdlegal-d1-prod --remote --yes -c server-cloudflare/wrangler.toml --file=/tmp/seed_landing.sql
+
       - name: Deploy Cloudflare Worker API (bdlegal-api)
         run: |
           npx --prefix server-cloudflare wrangler deploy -c server-cloudflare/wrangler.toml
