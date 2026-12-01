@@ -10,6 +10,11 @@ import {
   AdminAuditEntry,
   Device,
   FirmDevicesResponse,
+  SiteStateResponse,
+  SitePreviewResponse,
+  SiteSection,
+  SiteVideo,
+  SiteUpdate,
 } from '../types/adminTypes';
 
 function getAdminApiBase(): string {
@@ -335,6 +340,177 @@ export const adminApi = {
   async revokeDevice(deviceId: string): Promise<{ message: string; device: Device }> {
     return adminFetch<{ message: string; device: Device }>(`/api/admin/devices/${deviceId}/revoke`, {
       method: 'POST',
+    });
+  },
+
+  // Landing Site CMS (Website Screen)
+  async getSiteState(): Promise<SiteStateResponse> {
+    return adminFetch<SiteStateResponse>('/api/admin/site');
+  },
+
+  async previewSite(): Promise<SitePreviewResponse> {
+    return adminFetch<SitePreviewResponse>('/api/admin/site/preview');
+  },
+
+  async publishSite(): Promise<{ message: string; lastPublishedAt: string }> {
+    return adminFetch<{ message: string; lastPublishedAt: string }>('/api/admin/site/publish', {
+      method: 'POST',
+    });
+  },
+
+  async createSiteSection(payload: {
+    key: string;
+    type: string;
+    sortOrder?: number;
+    visible?: boolean;
+    contentEnJson: Record<string, unknown>;
+    contentBnJson: Record<string, unknown>;
+    status?: 'draft' | 'published';
+  }): Promise<{ section: SiteSection }> {
+    return adminFetch<{ section: SiteSection }>('/api/admin/site/sections', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async updateSiteSection(
+    id: string,
+    payload: Partial<{
+      key: string;
+      type: string;
+      sortOrder: number;
+      visible: boolean;
+      contentEnJson: Record<string, unknown>;
+      contentBnJson: Record<string, unknown>;
+      status: 'draft' | 'published';
+    }>
+  ): Promise<{ section: SiteSection }> {
+    return adminFetch<{ section: SiteSection }>(`/api/admin/site/sections/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async reorderSiteSections(orderedIds: string[]): Promise<{ orderedIds: string[] }> {
+    return adminFetch<{ orderedIds: string[] }>('/api/admin/site/sections/reorder', {
+      method: 'POST',
+      body: JSON.stringify({ orderedIds }),
+    });
+  },
+
+  async toggleSiteSectionVisibility(id: string, visible: boolean): Promise<{ section: SiteSection }> {
+    return adminFetch<{ section: SiteSection }>(`/api/admin/site/sections/${id}/${visible ? 'show' : 'hide'}`, {
+      method: 'POST',
+    });
+  },
+
+  async deleteSiteSection(id: string): Promise<{ section: SiteSection }> {
+    return adminFetch<{ section: SiteSection }>(`/api/admin/site/sections/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async createSiteVideo(payload: {
+    kind: 'overview' | 'tutorial' | 'other';
+    titleEn: string;
+    titleBn: string;
+    descriptionEn: string;
+    descriptionBn: string;
+    youtubeId: string;
+    sortOrder?: number;
+    visible?: boolean;
+    status?: 'draft' | 'published';
+  }): Promise<{ video: SiteVideo }> {
+    return adminFetch<{ video: SiteVideo }>('/api/admin/site/videos', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async updateSiteVideo(
+    id: string,
+    payload: Partial<{
+      kind: 'overview' | 'tutorial' | 'other';
+      titleEn: string;
+      titleBn: string;
+      descriptionEn: string;
+      descriptionBn: string;
+      youtubeId: string;
+      sortOrder: number;
+      visible: boolean;
+      status: 'draft' | 'published';
+    }>
+  ): Promise<{ video: SiteVideo }> {
+    return adminFetch<{ video: SiteVideo }>(`/api/admin/site/videos/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async reorderSiteVideos(orderedIds: string[]): Promise<{ orderedIds: string[] }> {
+    return adminFetch<{ orderedIds: string[] }>('/api/admin/site/videos/reorder', {
+      method: 'POST',
+      body: JSON.stringify({ orderedIds }),
+    });
+  },
+
+  async toggleSiteVideoVisibility(id: string, visible: boolean): Promise<{ video: SiteVideo }> {
+    return adminFetch<{ video: SiteVideo }>(`/api/admin/site/videos/${id}/${visible ? 'show' : 'hide'}`, {
+      method: 'POST',
+    });
+  },
+
+  async deleteSiteVideo(id: string): Promise<{ video: SiteVideo }> {
+    return adminFetch<{ video: SiteVideo }>(`/api/admin/site/videos/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async createSiteUpdate(payload: {
+    date: string;
+    tag: 'NEWS' | 'UPDATE';
+    titleEn: string;
+    titleBn: string;
+    bodyEn: string;
+    bodyBn: string;
+    pinned?: boolean;
+    status?: 'draft' | 'published' | 'archived';
+  }): Promise<{ update: SiteUpdate }> {
+    return adminFetch<{ update: SiteUpdate }>('/api/admin/site/updates', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async updateSiteUpdate(
+    id: string,
+    payload: Partial<{
+      date: string;
+      tag: 'NEWS' | 'UPDATE';
+      titleEn: string;
+      titleBn: string;
+      bodyEn: string;
+      bodyBn: string;
+      pinned: boolean;
+      status: 'draft' | 'published' | 'archived';
+    }>
+  ): Promise<{ update: SiteUpdate }> {
+    return adminFetch<{ update: SiteUpdate }>(`/api/admin/site/updates/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async archiveSiteUpdate(id: string): Promise<{ update: SiteUpdate }> {
+    return adminFetch<{ update: SiteUpdate }>(`/api/admin/site/updates/${id}/archive`, {
+      method: 'POST',
+    });
+  },
+
+  async updateSiteSettings(key: 'contact' | 'seo' | 'pricing_display', value: Record<string, unknown>): Promise<unknown> {
+    return adminFetch(`/api/admin/site/settings/${key}`, {
+      method: 'PUT',
+      body: JSON.stringify(value),
     });
   },
 };

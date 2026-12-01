@@ -820,3 +820,72 @@ export const reminders = sqliteTable('reminders', {
 
 export type Reminder = typeof reminders.$inferSelect;
 export type NewReminder = typeof reminders.$inferInsert;
+
+// 35. Landing Site Settings (Intentional firm-agnostic platform table)
+export const siteSettings = sqliteTable('site_settings', {
+  key: text('key').primaryKey(),
+  valueJson: text('value_json', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
+  updatedAt: text('updated_at').default(sql`(CURRENT_TIMESTAMP)`).notNull(),
+  updatedBy: text('updated_by').references(() => platformAdmins.id),
+});
+
+// 36. Landing Site Sections (Intentional firm-agnostic platform table)
+export const siteSections = sqliteTable('site_sections', {
+  id: text('id').primaryKey(),
+  key: text('key').unique().notNull(),
+  type: text('type').$type<'hero' | 'benefits' | 'features' | 'steps' | 'security' | 'faq' | 'cta' | 'custom'>().notNull(),
+  sortOrder: integer('sort_order').default(0).notNull(),
+  visible: integer('visible', { mode: 'boolean' }).default(true).notNull(),
+  contentEnJson: text('content_en_json', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
+  contentBnJson: text('content_bn_json', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
+  status: text('status').$type<'draft' | 'published'>().default('draft').notNull(),
+  deletedAt: text('deleted_at'),
+  updatedAt: text('updated_at').default(sql`(CURRENT_TIMESTAMP)`).notNull(),
+  updatedBy: text('updated_by').references(() => platformAdmins.id),
+}, (table) => [
+  index('idx_site_sections_status_visible_order').on(table.status, table.visible, table.sortOrder),
+]);
+
+// 37. Landing Site Updates (Intentional firm-agnostic platform table)
+export const siteUpdates = sqliteTable('site_updates', {
+  id: text('id').primaryKey(),
+  date: text('date').notNull(),
+  tag: text('tag').$type<'NEWS' | 'UPDATE'>().notNull(),
+  titleEn: text('title_en').notNull(),
+  titleBn: text('title_bn').notNull(),
+  bodyEn: text('body_en').notNull(),
+  bodyBn: text('body_bn').notNull(),
+  pinned: integer('pinned', { mode: 'boolean' }).default(false).notNull(),
+  status: text('status').$type<'draft' | 'published' | 'archived'>().default('draft').notNull(),
+  publishedAt: text('published_at'),
+  deletedAt: text('deleted_at'),
+  createdAt: text('created_at').default(sql`(CURRENT_TIMESTAMP)`).notNull(),
+  updatedAt: text('updated_at').default(sql`(CURRENT_TIMESTAMP)`).notNull(),
+  updatedBy: text('updated_by').references(() => platformAdmins.id),
+}, (table) => [
+  index('idx_site_updates_status_pinned_date').on(table.status, table.pinned, table.date),
+]);
+
+// 38. Landing Site Videos (Intentional firm-agnostic platform table)
+export const siteVideos = sqliteTable('site_videos', {
+  id: text('id').primaryKey(),
+  kind: text('kind').$type<'overview' | 'tutorial' | 'other'>().notNull(),
+  titleEn: text('title_en').notNull(),
+  titleBn: text('title_bn').notNull(),
+  descriptionEn: text('description_en').notNull(),
+  descriptionBn: text('description_bn').notNull(),
+  youtubeId: text('youtube_id').notNull(),
+  sortOrder: integer('sort_order').default(0).notNull(),
+  visible: integer('visible', { mode: 'boolean' }).default(true).notNull(),
+  status: text('status').$type<'draft' | 'published'>().default('draft').notNull(),
+  deletedAt: text('deleted_at'),
+  updatedAt: text('updated_at').default(sql`(CURRENT_TIMESTAMP)`).notNull(),
+  updatedBy: text('updated_by').references(() => platformAdmins.id),
+}, (table) => [
+  index('idx_site_videos_status_visible_order').on(table.status, table.visible, table.sortOrder),
+]);
+
+export type SiteSetting = typeof siteSettings.$inferSelect;
+export type SiteSection = typeof siteSections.$inferSelect;
+export type SiteUpdate = typeof siteUpdates.$inferSelect;
+export type SiteVideo = typeof siteVideos.$inferSelect;

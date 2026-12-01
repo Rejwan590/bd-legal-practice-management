@@ -25,6 +25,8 @@ import { expensesRouter } from './routes/expenses';
 import { chamberExpensesRouter } from './routes/chamberExpenses';
 import { backupRouter } from './routes/backup';
 import { adminRouter } from './routes/admin';
+import { publicSiteRouter } from './routes/publicSite';
+import { adminSiteRouter } from './routes/adminSite';
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -110,8 +112,11 @@ app.route('/api/v1/fee-payments', feePaymentsRouter);
 app.route('/api/v1/expenses', expensesRouter);
 app.route('/api/v1/chamber-expenses', chamberExpensesRouter);
 app.route('/api/v1/backup', backupRouter);
+app.route('/api/admin/site', adminSiteRouter);
+app.route('/api/v1/admin/site', adminSiteRouter);
 app.route('/api/admin', adminRouter);
 app.route('/api/v1/admin', adminRouter);
+app.route('/api/public', publicSiteRouter);
 
 // 6. Global 404 Handler
 app.notFound((c) => {

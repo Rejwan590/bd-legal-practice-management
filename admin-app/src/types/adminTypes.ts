@@ -175,3 +175,132 @@ export interface CreateFirmResponse {
   };
   temporaryPassword: string;
 }
+
+export type SiteSectionType =
+  | 'hero'
+  | 'benefits'
+  | 'features'
+  | 'steps'
+  | 'security'
+  | 'faq'
+  | 'cta'
+  | 'custom';
+
+export interface SiteSection {
+  id: string;
+  key: string;
+  type: SiteSectionType;
+  sortOrder: number;
+  visible: boolean;
+  contentEnJson: Record<string, unknown>;
+  contentBnJson: Record<string, unknown>;
+  status: 'draft' | 'published';
+  deletedAt: string | null;
+  updatedAt: string;
+  updatedBy: string | null;
+}
+
+export interface SiteVideo {
+  id: string;
+  kind: 'overview' | 'tutorial' | 'other';
+  titleEn: string;
+  titleBn: string;
+  descriptionEn: string;
+  descriptionBn: string;
+  youtubeId: string;
+  sortOrder: number;
+  visible: boolean;
+  status: 'draft' | 'published';
+  deletedAt: string | null;
+  updatedAt: string;
+  updatedBy: string | null;
+}
+
+export interface SiteUpdate {
+  id: string;
+  date: string;
+  tag: 'NEWS' | 'UPDATE';
+  titleEn: string;
+  titleBn: string;
+  bodyEn: string;
+  bodyBn: string;
+  pinned: boolean;
+  status: 'draft' | 'published' | 'archived';
+  publishedAt: string | null;
+  deletedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  updatedBy: string | null;
+}
+
+export interface SiteStateResponse {
+  sections: SiteSection[];
+  videos: SiteVideo[];
+  updates: SiteUpdate[];
+  settings: {
+    contact?: Record<string, unknown>;
+    seo?: Record<string, unknown>;
+    pricing_display?: Record<string, unknown>;
+    general?: { lastPublishedAt?: string; lastPublishedBy?: string };
+  };
+}
+
+export interface SitePreviewResponse {
+  settings: {
+    contact: Record<string, unknown>;
+    seo: Record<string, unknown>;
+    pricingDisplay: Record<string, unknown>;
+    lastPublishedAt: string | null;
+  };
+  sections: Array<{
+    id?: string;
+    status?: string;
+    visible?: boolean;
+    key: string;
+    type: SiteSectionType;
+    sortOrder: number;
+    contentEn: Record<string, unknown>;
+    contentBn: Record<string, unknown>;
+  }>;
+  videos: Array<{
+    id?: string;
+    status?: string;
+    visible?: boolean;
+    kind: string;
+    titleEn: string;
+    titleBn: string;
+    descriptionEn: string;
+    descriptionBn: string;
+    youtubeId: string;
+    sortOrder: number;
+  }>;
+  updates: Array<{
+    id?: string;
+    status?: string;
+    date: string;
+    tag: 'NEWS' | 'UPDATE';
+    titleEn: string;
+    titleBn: string;
+    bodyEn: string;
+    bodyBn: string;
+    pinned: boolean;
+    publishedAt: string | null;
+  }>;
+  pricing: {
+    plans: Array<{
+      id: string;
+      name: string;
+      regularPriceBdt: number;
+      foundingPriceBdt: number | null;
+      includedUsers: number;
+      includedDevices: number;
+      extraUserPriceBdt: number;
+      extraDevicePriceBdt: number;
+      annualTotalBdt: number;
+      perUserBdt: number;
+      highlighted: boolean;
+    }>;
+    extraUserPriceBdt: number;
+    extraDevicePriceBdt: number;
+  };
+}

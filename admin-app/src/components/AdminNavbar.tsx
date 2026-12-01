@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { PlatformAdmin } from '../types/adminTypes';
-import { Shield, Building2, Layers, History, LogOut, Menu, X } from 'lucide-react';
+import { Shield, Building2, Layers, History, Globe, LogOut, Menu, X } from 'lucide-react';
 
 interface AdminNavbarProps {
-  currentTab: 'firms' | 'plans' | 'audit';
-  onSelectTab: (tab: 'firms' | 'plans' | 'audit') => void;
+  currentTab: 'firms' | 'plans' | 'website' | 'audit';
+  onSelectTab: (tab: 'firms' | 'plans' | 'website' | 'audit') => void;
   admin: PlatformAdmin | null;
   onLogout: () => void;
 }
@@ -17,7 +17,7 @@ export const AdminNavbar: React.FC<AdminNavbarProps> = ({
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const handleNav = (tab: 'firms' | 'plans' | 'audit') => {
+  const handleNav = (tab: 'firms' | 'plans' | 'website' | 'audit') => {
     onSelectTab(tab);
     setMobileMenuOpen(false);
   };
@@ -60,6 +60,17 @@ export const AdminNavbar: React.FC<AdminNavbarProps> = ({
             >
               <Layers className="w-4 h-4" />
               Plans & Pricing
+            </button>
+            <button
+              onClick={() => handleNav('website')}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors min-h-[44px] ${
+                currentTab === 'website'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+              }`}
+            >
+              <Globe className="w-4 h-4" />
+              Website
             </button>
             <button
               onClick={() => handleNav('audit')}
@@ -122,6 +133,15 @@ export const AdminNavbar: React.FC<AdminNavbarProps> = ({
             >
               <Layers className="w-5 h-5" />
               Plans & Pricing
+            </button>
+            <button
+              onClick={() => handleNav('website')}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors min-h-[44px] ${
+                currentTab === 'website' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+              }`}
+            >
+              <Globe className="w-5 h-5" />
+              Website
             </button>
             <button
               onClick={() => handleNav('audit')}

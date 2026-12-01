@@ -3,6 +3,19 @@
 Rule: read ARCHITECTURE.md and this file before starting. Update this file before stopping. Never put secrets or real client data here.
 
 ## Current status
+- [x] **Public Landing Page & Super Admin Website CMS (Stages 1–4, Local Uncommitted)**:
+  - **Stage 1 — Cloudflare Backend (`server-cloudflare/`)**:
+    - Added migration `0005_landing_site.sql` and Drizzle tables (`site_settings`, `site_sections`, `site_updates`, `site_videos`) as intentional firm-agnostic platform exceptions alongside `plans`, `platform_admins`, `admin_audit`.
+    - Added Zod plain-text/HTML-rejection validation, YouTube URL→11-char ID parser, `https://` URL validation, and digits-only WhatsApp validation (`server-cloudflare/src/utils/siteValidation.ts`).
+    - Added `GET /api/public/site` (`publicSite.ts`) with `Cache-Control: public, max-age=60, s-maxage=60, stale-while-revalidate=300`, rate limiting, and dynamic pricing computed from `plans` via `calculatePricing`.
+    - Added `adminSite.ts` (`/api/admin/site/*`) gated by `adminAuthMiddleware` with CRUD, reorder, hide/show, soft-archive/delete, publish/unpublish, `/preview`, and `admin_audit` logging.
+  - **Stage 2 — Super Admin UI (`admin-app/`)**:
+    - Added `WebsiteScreen.tsx` ("Website" tab in `AdminNavbar.tsx` and `App.tsx`) with 4 tabs (Sections, Videos, Updates, Contact & Settings), side-by-side EN/BN editing, reordering, visibility toggles, custom sections, YouTube URL→ID + thumbnail check, Draft Preview modal, and Publish button.
+  - **Stage 3 — SSR Landing Site (`landing/` & `functions/`)**:
+    - Built pure TypeScript SSR HTML renderer (`landing/render.ts`) faithfully recreating `Main.dc.html` with strict HTML escaping, `youtube-nocookie.com` lazy embeds, pinned-first Updates, dynamic pricing, zero analytics/trackers, SEO/Open Graph tags, `sitemap.xml`, `robots.txt`, and `functions/landing.ts` with 60s edge cache + last-good-copy fallback (`landing/fallbackData.ts`).
+  - **Stage 4 — Local Seed & Verification**:
+    - Created `server-cloudflare/scripts/seedLandingSite.ts` and seeded `Main.dc.html` copy into local D1 (`--local`).
+
 - [x] **Fix Date-Sensitive `file-004` `dueBackAt` Seed in `mockStore.ts`**:
   - Replaced hardcoded `dueBackAt: '2026-11-25T17:00:00.000Z'` on `file-004` (`F-000104`) in `src/data/mockStore.ts` with a relative future timestamp (`new Date(Date.now() + 14 * 86_400_000).toISOString()`) so `file-overdue-alert` never expires when the calendar crosses a fixed date.
   - Verified `npm run lint` and `npm run test:health` (`89 total, 89 passed, 0 failed`).
