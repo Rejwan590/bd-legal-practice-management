@@ -3,6 +3,12 @@
 Rule: read ARCHITECTURE.md and this file before starting. Update this file before stopping. Never put secrets or real client data here.
 
 ## Current status
+- [x] **Un-void Support for Voided Billing Records (`cloudflare` branch)**:
+  - Added `POST /api/v1/fee-agreements/:id/unvoid`, `POST /api/v1/fee-payments/:id/unvoid`, and `POST /api/v1/expenses/:id/unvoid` in `server-cloudflare/src/routes/`, restoring voided records to `active`/`posted`, validating linked agreement status before un-voiding a payment, and writing `UNVOID` `audit_log` entries.
+  - Added `unvoidAgreement`, `unvoidPayment`, and `unvoidExpense` across `src/data/interfaces.ts`, `RestAccountsRepository`, and `MockAccountsRepository`.
+  - Added **Un-void** action buttons on voided rows in `MattersBillingLedger.tsx` and inside `BillingRecordDetailModal.tsx` with bilingual `en.json`/`bn.json` keys.
+  - Verified `npm run lint`, `npm run test:health` (`89 passed, 0 failed`), `npm test --prefix server-cloudflare` (`36 passed (36)`), and `npm run build:pages`.
+
 - [x] **Owner-Only Permanent Delete with "What Happens" Warning for Billing Records (`cloudflare` branch)**:
   - Added Owner-only soft delete endpoints (`DELETE /api/v1/fee-agreements/:id`, `/fee-payments/:id`, `/expenses/:id`) in `server-cloudflare/src/routes/` (`enforceSubscriptionReadOnly`, `requireOwner`, detaching linked payments when deleting an agreement, and writing `DELETE` `audit_log` rows).
   - Added `deleteAgreement`, `deletePayment`, and `deleteExpense` to `src/data/interfaces.ts`, `RestAccountsRepository`, and `MockAccountsRepository` (`currentUser.role === 'Owner'`).

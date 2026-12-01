@@ -2005,6 +2005,26 @@ describe('BD Legal Cloudflare Workers Backend Test Suite', () => {
     expect((await app.request(`/api/v1/fee-payments/${tempPay.id}`, { method: 'DELETE', headers: { Cookie: bvCookie } }, env)).status).toBe(403);
     expect((await app.request(`/api/v1/expenses/${tempExp.id}`, { method: 'DELETE', headers: { Cookie: bvCookie } }, env)).status).toBe(403);
 
+    // Void and un-void cycle for agreement, payment, and expense
+    expect((await app.request(`/api/v1/fee-payments/${tempPay.id}/void`, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: firmDOwnerCookie }, body: JSON.stringify({ reason: 'Wrong receipt' }) }, env)).status).toBe(200);
+    const unvoidPayRes = await app.request(`/api/v1/fee-payments/${tempPay.id}/unvoid`, { method: 'POST', headers: { Cookie: firmDOwnerCookie } }, env);
+    expect(unvoidPayRes.status).toBe(200);
+    expect(((await unvoidPayRes.json()) as any).status).toBe('posted');
+
+    expect((await app.request(`/api/v1/expenses/${tempExp.id}/void`, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: firmDOwnerCookie }, body: JSON.stringify({ reason: 'Wrong expense' }) }, env)).status).toBe(200);
+    const unvoidExpRes = await app.request(`/api/v1/expenses/${tempExp.id}/unvoid`, { method: 'POST', headers: { Cookie: firmDOwnerCookie } }, env);
+    expect(unvoidExpRes.status).toBe(200);
+    expect(((await unvoidExpRes.json()) as any).status).toBe('posted');
+
+    expect((await app.request(`/api/v1/fee-agreements/${tempAgr.id}/void`, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: firmDOwnerCookie }, body: JSON.stringify({ reason: 'Accidental void' }) }, env)).status).toBe(200);
+    // Payment linked to voided agreement cannot be un-voided until agreement is active
+    expect((await app.request(`/api/v1/fee-payments/${tempPay.id}/void`, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: firmDOwnerCookie }, body: JSON.stringify({ reason: 'Voided before unvoid check' }) }, env)).status).toBe(200);
+    expect((await app.request(`/api/v1/fee-payments/${tempPay.id}/unvoid`, { method: 'POST', headers: { Cookie: firmDOwnerCookie } }, env)).status).toBe(400);
+    const unvoidAgrRes = await app.request(`/api/v1/fee-agreements/${tempAgr.id}/unvoid`, { method: 'POST', headers: { Cookie: firmDOwnerCookie } }, env);
+    expect(unvoidAgrRes.status).toBe(200);
+    expect(((await unvoidAgrRes.json()) as any).status).toBe('active');
+    expect((await app.request(`/api/v1/fee-payments/${tempPay.id}/unvoid`, { method: 'POST', headers: { Cookie: firmDOwnerCookie } }, env)).status).toBe(200);
+
     // Owner soft-deletes agreement (detaches linked payment), then payment, then expense
     expect((await app.request(`/api/v1/fee-agreements/${tempAgr.id}`, { method: 'DELETE', headers: { Cookie: firmDOwnerCookie } }, env)).status).toBe(200);
     expect((await app.request(`/api/v1/fee-agreements/${tempAgr.id}`, { headers: { Cookie: firmDOwnerCookie } }, env)).status).toBe(404);

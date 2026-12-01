@@ -508,6 +508,50 @@ feeAgreementsRouter.delete('/:id', enforceSubscriptionReadOnly, requireOwner, as
   return c.json({ success: true, softDeleted: true });
 });
 
+// POST /api/v1/fee-agreements/:id/unvoid
+feeAgreementsRouter.post('/:id/unvoid', enforceSubscriptionReadOnly, writePerm, async (c) => {
+  const firm = c.get('firm') as schema.Firm;
+  const user = c.get('user') as schema.User;
+  const id = c.req.param('id') as string;
+  const db = getDb(c.env.DB);
+
+  const rows = await db
+    .select()
+    .from(schema.feeAgreements)
+    .where(and(eq(schema.feeAgreements.id, id), eq(schema.feeAgreements.firmId, firm.id), isNull(schema.feeAgreements.deletedAt)))
+    .limit(1);
+  const existing = rows[0];
+  if (!existing) return c.json({ error: 'NotFound', message: 'Fee agreement not found' }, 404);
+  if (existing.caseId && !(await canUserSeeCaseId(db, firm, user, existing.caseId))) {
+    return c.json({ error: 'NotFound', message: 'Fee agreement not found' }, 404);
+  }
+  if (existing.status !== 'void') return c.json({ error: 'BadRequest', message: 'Only voided agreements can be un-voided' }, 400);
+
+  const now = new Date().toISOString();
+  await db.batch([
+    db
+      .update(schema.feeAgreements)
+      .set({ status: 'active', updatedAt: now, updatedBy: user.id })
+      .where(and(eq(schema.feeAgreements.id, id), eq(schema.feeAgreements.firmId, firm.id))),
+    db.insert(schema.auditLog).values(
+      buildAuditEntry({
+        firmId: firm.id,
+        userId: user.id,
+        userName: user.name,
+        entity: 'FeeAgreement',
+        entityId: id,
+        action: 'UNVOID',
+        oldValue: { status: existing.status },
+        newValue: { status: 'active' },
+        now,
+      })
+    ),
+  ] as any);
+
+  const [enriched] = await enrichAgreements(db, firm.id, [{ ...existing, status: 'active', updatedAt: now, updatedBy: user.id }]);
+  return c.json(enriched);
+});
+
 // GET /api/v1/fee-agreements/:id/changes
 feeAgreementsRouter.get('/:id/changes', readPerm, async (c) => {
   const firm = c.get('firm') as schema.Firm;

@@ -26,6 +26,7 @@ import {
   Clock,
   ExternalLink,
   Trash2,
+  RotateCcw,
 } from 'lucide-react';
 import { formatBdt } from '../../utils/currency';
 import { getDhakaDateString, toDateInputValue } from '../../utils/dateUtils';
@@ -283,6 +284,23 @@ export const MattersBillingLedger: React.FC<MattersBillingLedgerProps> = ({
       handleMutationSuccess();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t('billing.errors.saveFailed', 'Failed to close agreement'));
+    }
+  };
+
+  const handleUnvoidRecord = async (kind: 'agreement' | 'payment' | 'expense', id: string) => {
+    if (!currentUser) return;
+    setErrorMsg(null);
+    try {
+      if (kind === 'agreement') {
+        await repos.accounts.unvoidAgreement({ currentUser }, id);
+      } else if (kind === 'payment') {
+        await repos.accounts.unvoidPayment({ currentUser }, id);
+      } else {
+        await repos.accounts.unvoidExpense({ currentUser }, id);
+      }
+      handleMutationSuccess();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t('common.error', 'Failed to un-void record'));
     }
   };
 
@@ -721,6 +739,16 @@ export const MattersBillingLedger: React.FC<MattersBillingLedgerProps> = ({
                                     </button>
                                   </>
                                 )}
+                                {!isReadOnly && agr.status === 'void' && canManageBilling && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUnvoidRecord('agreement', agr.id)}
+                                    title={t('billing.unvoid', 'Un-void')}
+                                    className="p-2 text-emerald-700 hover:bg-emerald-50 rounded-lg min-h-[36px] min-w-[36px] inline-flex items-center justify-center"
+                                  >
+                                    <RotateCcw className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
                                 {!isReadOnly && isOwner && (
                                   <button
                                     type="button"
@@ -848,6 +876,16 @@ export const MattersBillingLedger: React.FC<MattersBillingLedgerProps> = ({
                                   className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg min-h-[36px] min-w-[36px] inline-flex items-center justify-center"
                                 >
                                   <Ban className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                              {!isReadOnly && pay.status === 'void' && canManageBilling && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleUnvoidRecord('payment', pay.id)}
+                                  title={t('billing.unvoid', 'Un-void')}
+                                  className="p-2 text-emerald-700 hover:bg-emerald-50 rounded-lg min-h-[36px] min-w-[36px] inline-flex items-center justify-center"
+                                >
+                                  <RotateCcw className="w-3.5 h-3.5" />
                                 </button>
                               )}
                               {!isReadOnly && isOwner && (
@@ -978,6 +1016,16 @@ export const MattersBillingLedger: React.FC<MattersBillingLedgerProps> = ({
                                     <Ban className="w-3.5 h-3.5" />
                                   </button>
                                 </>
+                              )}
+                              {!isReadOnly && exp.status === 'void' && canManageExpenses && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleUnvoidRecord('expense', exp.id)}
+                                  title={t('billing.unvoid', 'Un-void')}
+                                  className="p-2 text-emerald-700 hover:bg-emerald-50 rounded-lg min-h-[36px] min-w-[36px] inline-flex items-center justify-center"
+                                >
+                                  <RotateCcw className="w-3.5 h-3.5" />
+                                </button>
                               )}
                               {!isReadOnly && isOwner && (
                                 <button
@@ -1167,6 +1215,9 @@ export const MattersBillingLedger: React.FC<MattersBillingLedgerProps> = ({
             description: `${exp.description} · ${formatBdt(exp.amountPaisa, { lang: i18n.language })}`,
           })
         }
+        onUnvoidAgreement={(agr) => handleUnvoidRecord('agreement', agr.id)}
+        onUnvoidPayment={(pay) => handleUnvoidRecord('payment', pay.id)}
+        onUnvoidExpense={(exp) => handleUnvoidRecord('expense', exp.id)}
       />
 
       {voidTarget && (

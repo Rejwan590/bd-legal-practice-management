@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../foundation/AuthContext';
 import { getRepositories } from '../../data/repositories';
 import { AgreementRecord, ExpenseRecord, FeeAgreementChange, PaymentRecord } from '../../data/types';
-import { FileText, CreditCard, Receipt, History, Edit2, Ban, CheckCircle, Link, Trash2 } from 'lucide-react';
+import { FileText, CreditCard, Receipt, History, Edit2, Ban, CheckCircle, Link, Trash2, RotateCcw } from 'lucide-react';
 import { ResponsiveModal } from '../../components/responsive/ResponsiveModal';
 import { formatBdt } from '../../utils/currency';
 import { formatDhakaDate } from '../../utils/dateUtils';
@@ -25,12 +25,15 @@ interface BillingRecordDetailModalProps {
   onRecordPaymentForAgreement?: (agreement: AgreementRecord) => void;
   onCloseAgreement?: (agreement: AgreementRecord) => void;
   onVoidAgreement?: (agreement: AgreementRecord) => void;
+  onUnvoidAgreement?: (agreement: AgreementRecord) => void;
   onDeleteAgreement?: (agreement: AgreementRecord) => void;
   onAttachPayment?: (payment: PaymentRecord) => void;
   onVoidPayment?: (payment: PaymentRecord) => void;
+  onUnvoidPayment?: (payment: PaymentRecord) => void;
   onDeletePayment?: (payment: PaymentRecord) => void;
   onEditExpense?: (expense: ExpenseRecord) => void;
   onVoidExpense?: (expense: ExpenseRecord) => void;
+  onUnvoidExpense?: (expense: ExpenseRecord) => void;
   onDeleteExpense?: (expense: ExpenseRecord) => void;
 }
 
@@ -46,12 +49,15 @@ export const BillingRecordDetailModal: React.FC<BillingRecordDetailModalProps> =
   onRecordPaymentForAgreement,
   onCloseAgreement,
   onVoidAgreement,
+  onUnvoidAgreement,
   onDeleteAgreement,
   onAttachPayment,
   onVoidPayment,
+  onUnvoidPayment,
   onDeletePayment,
   onEditExpense,
   onVoidExpense,
+  onUnvoidExpense,
   onDeleteExpense,
 }) => {
   const { t, i18n } = useTranslation();
@@ -225,6 +231,48 @@ export const BillingRecordDetailModal: React.FC<BillingRecordDetailModalProps> =
               </button>
             )}
           </>
+        )}
+
+        {!isReadOnly && item.kind === 'agreement' && item.record.status === 'void' && canManageBilling && onUnvoidAgreement && (
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onUnvoidAgreement(item.record);
+            }}
+            className="px-3 py-2 text-xs font-medium bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 min-h-[44px] inline-flex items-center gap-1.5"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            {t('billing.unvoid', 'Un-void')}
+          </button>
+        )}
+
+        {!isReadOnly && item.kind === 'payment' && item.record.status === 'void' && canManageBilling && onUnvoidPayment && (
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onUnvoidPayment(item.record);
+            }}
+            className="px-3 py-2 text-xs font-medium bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 min-h-[44px] inline-flex items-center gap-1.5"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            {t('billing.unvoid', 'Un-void')}
+          </button>
+        )}
+
+        {!isReadOnly && item.kind === 'expense' && item.record.status === 'void' && canManageExpenses && onUnvoidExpense && (
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onUnvoidExpense(item.record);
+            }}
+            className="px-3 py-2 text-xs font-medium bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 min-h-[44px] inline-flex items-center gap-1.5"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            {t('billing.unvoid', 'Un-void')}
+          </button>
         )}
 
         {!isReadOnly && isOwner && item.kind === 'agreement' && onDeleteAgreement && (

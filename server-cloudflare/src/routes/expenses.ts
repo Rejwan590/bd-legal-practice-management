@@ -474,3 +474,53 @@ expensesRouter.delete('/:id', enforceSubscriptionReadOnly, requireOwner, async (
 
   return c.json({ success: true, softDeleted: true });
 });
+
+// POST /api/v1/expenses/:id/unvoid
+expensesRouter.post('/:id/unvoid', enforceSubscriptionReadOnly, expWritePerm, async (c) => {
+  const firm = c.get('firm') as schema.Firm;
+  const user = c.get('user') as schema.User;
+  const id = c.req.param('id') as string;
+  const db = getDb(c.env.DB);
+
+  const rows = await db
+    .select()
+    .from(schema.expenses)
+    .where(and(eq(schema.expenses.id, id), eq(schema.expenses.firmId, firm.id), isNull(schema.expenses.deletedAt)))
+    .limit(1);
+  const existing = rows[0];
+  if (!existing) return c.json({ error: 'NotFound', message: 'Expense not found' }, 404);
+  if (existing.caseId && !(await canUserSeeCaseId(db, firm, user, existing.caseId))) {
+    return c.json({ error: 'NotFound', message: 'Expense not found' }, 404);
+  }
+  if (existing.status !== 'void') return c.json({ error: 'BadRequest', message: 'Only voided expenses can be un-voided' }, 400);
+
+  const now = new Date().toISOString();
+  const updates = {
+    status: 'posted' as const,
+    voidReason: null,
+    voidedBy: null,
+    voidedAt: null,
+    updatedAt: now,
+    updatedBy: user.id,
+  };
+
+  await db.batch([
+    db.update(schema.expenses).set(updates).where(and(eq(schema.expenses.id, id), eq(schema.expenses.firmId, firm.id))),
+    db.insert(schema.auditLog).values(
+      buildAuditEntry({
+        firmId: firm.id,
+        userId: user.id,
+        userName: user.name,
+        entity: 'Expense',
+        entityId: id,
+        action: 'UNVOID',
+        oldValue: { status: existing.status, voidReason: existing.voidReason },
+        newValue: { status: 'posted' },
+        now,
+      })
+    ),
+  ] as any);
+
+  const [enriched] = await enrichExpenses(db, firm.id, [{ ...existing, ...updates }]);
+  return c.json(enriched);
+});

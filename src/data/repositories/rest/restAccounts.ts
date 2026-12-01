@@ -120,6 +120,12 @@ export class RestAccountsRepository implements IAccountsRepository {
     });
   }
 
+  async unvoidAgreement(_context: SecurityContext, id: string): Promise<FeeAgreement> {
+    return restFetch<FeeAgreement>(`/fee-agreements/${id}/unvoid`, {
+      method: 'POST',
+    });
+  }
+
   async deleteAgreement(_context: SecurityContext, id: string): Promise<{ success: boolean; softDeleted: true }> {
     return restFetch<{ success: boolean; softDeleted: true }>(`/fee-agreements/${id}`, {
       method: 'DELETE',
@@ -182,6 +188,12 @@ export class RestAccountsRepository implements IAccountsRepository {
     return restFetch<FeePayment>(`/fee-payments/${id}/void`, {
       method: 'POST',
       body: JSON.stringify({ reason }),
+    });
+  }
+
+  async unvoidPayment(_context: SecurityContext, id: string): Promise<FeePayment> {
+    return restFetch<FeePayment>(`/fee-payments/${id}/unvoid`, {
+      method: 'POST',
     });
   }
 
@@ -275,6 +287,12 @@ export class RestAccountsRepository implements IAccountsRepository {
     return restFetch<Expense>(`/expenses/${id}/void`, {
       method: 'POST',
       body: JSON.stringify({ reason }),
+    });
+  }
+
+  async unvoidExpense(_context: SecurityContext, id: string): Promise<Expense> {
+    return restFetch<Expense>(`/expenses/${id}/unvoid`, {
+      method: 'POST',
     });
   }
 

@@ -728,6 +728,47 @@ export class MockAccountsRepository implements IAccountsRepository {
     return updated;
   }
 
+  async unvoidAgreement(context: SecurityContext, id: string): Promise<FeeAgreement> {
+    if (!canManageBilling(context.currentUser)) {
+      throw new Error('Permission denied: accounts.manage required');
+    }
+    assertNotReadOnly(context.currentUser.firmId);
+
+    const { currentUser } = context;
+    const store = localStore.getData();
+    const existing = (store.feeAgreements || []).find(
+      (a) => a.id === id && a.firmId === currentUser.firmId && a.deletedAt === null
+    );
+    if (!existing) throw new Error('Fee agreement not found');
+    if (existing.status !== 'void') throw new Error('Only voided agreements can be un-voided');
+
+    let updated!: FeeAgreement;
+    const now = new Date().toISOString();
+
+    localStore.mutate((data) => {
+      const idx = (data.feeAgreements || []).findIndex((a) => a.id === id);
+      if (idx !== -1) {
+        data.feeAgreements![idx] = {
+          ...data.feeAgreements![idx],
+          status: 'active',
+          updatedAt: now,
+          updatedBy: currentUser.id,
+        };
+        updated = data.feeAgreements![idx];
+      }
+    });
+
+    await this.auditRepo.record(context, {
+      entity: 'FeeAgreement',
+      entityId: id,
+      action: 'RESTORE',
+      oldValue: { status: existing.status },
+      newValue: { status: 'active' },
+    });
+
+    return updated;
+  }
+
   async deleteAgreement(context: SecurityContext, id: string): Promise<{ success: boolean; softDeleted: true }> {
     const { currentUser } = context;
     if (currentUser.role !== 'Owner') {
@@ -1086,6 +1127,59 @@ export class MockAccountsRepository implements IAccountsRepository {
     return updated;
   }
 
+  async unvoidPayment(context: SecurityContext, id: string): Promise<FeePayment> {
+    if (!canManageBilling(context.currentUser)) {
+      throw new Error('Permission denied: accounts.manage required');
+    }
+    assertNotReadOnly(context.currentUser.firmId);
+
+    const { currentUser } = context;
+    const store = localStore.getData();
+    const existing = (store.feePayments || []).find(
+      (p) => p.id === id && p.firmId === currentUser.firmId && p.deletedAt === null
+    );
+    if (!existing) throw new Error('Fee payment not found');
+    if (existing.status !== 'void') throw new Error('Only voided payments can be un-voided');
+
+    if (existing.feeAgreementId) {
+      const agr = (store.feeAgreements || []).find(
+        (a) => a.id === existing.feeAgreementId && a.firmId === currentUser.firmId && a.deletedAt === null
+      );
+      if (!agr || agr.status !== 'active') {
+        throw new Error('Cannot un-void payment linked to an inactive, voided, or deleted agreement');
+      }
+    }
+
+    let updated!: FeePayment;
+    const now = new Date().toISOString();
+
+    localStore.mutate((data) => {
+      const idx = (data.feePayments || []).findIndex((p) => p.id === id);
+      if (idx !== -1) {
+        data.feePayments![idx] = {
+          ...data.feePayments![idx],
+          status: 'posted',
+          voidReason: null,
+          voidedBy: null,
+          voidedAt: null,
+          updatedAt: now,
+          updatedBy: currentUser.id,
+        };
+        updated = data.feePayments![idx];
+      }
+    });
+
+    await this.auditRepo.record(context, {
+      entity: 'FeePayment',
+      entityId: id,
+      action: 'RESTORE',
+      oldValue: { status: existing.status, voidReason: existing.voidReason },
+      newValue: { status: 'posted' },
+    });
+
+    return updated;
+  }
+
   async deletePayment(context: SecurityContext, id: string): Promise<{ success: boolean; softDeleted: true }> {
     const { currentUser } = context;
     if (currentUser.role !== 'Owner') {
@@ -1426,6 +1520,50 @@ export class MockAccountsRepository implements IAccountsRepository {
       action: 'UPDATE',
       oldValue: existing as unknown as Record<string, unknown>,
       newValue: updated as unknown as Record<string, unknown>,
+    });
+
+    return updated;
+  }
+
+  async unvoidExpense(context: SecurityContext, id: string): Promise<Expense> {
+    if (!canManageExpenses(context.currentUser)) {
+      throw new Error('Permission denied: expenses.record required');
+    }
+    assertNotReadOnly(context.currentUser.firmId);
+
+    const { currentUser } = context;
+    const store = localStore.getData();
+    const existing = (store.expenses || []).find(
+      (e) => e.id === id && e.firmId === currentUser.firmId && e.deletedAt === null
+    );
+    if (!existing) throw new Error('Expense not found');
+    if (existing.status !== 'void') throw new Error('Only voided expenses can be un-voided');
+
+    let updated!: Expense;
+    const now = new Date().toISOString();
+
+    localStore.mutate((data) => {
+      const idx = (data.expenses || []).findIndex((e) => e.id === id);
+      if (idx !== -1) {
+        data.expenses![idx] = {
+          ...data.expenses![idx],
+          status: 'posted',
+          voidReason: null,
+          voidedBy: null,
+          voidedAt: null,
+          updatedAt: now,
+          updatedBy: currentUser.id,
+        };
+        updated = data.expenses![idx];
+      }
+    });
+
+    await this.auditRepo.record(context, {
+      entity: 'Expense',
+      entityId: id,
+      action: 'RESTORE',
+      oldValue: { status: existing.status, voidReason: existing.voidReason },
+      newValue: { status: 'posted' },
     });
 
     return updated;

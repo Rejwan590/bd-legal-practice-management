@@ -410,3 +410,65 @@ feePaymentsRouter.delete('/:id', enforceSubscriptionReadOnly, requireOwner, asyn
 
   return c.json({ success: true, softDeleted: true });
 });
+
+// POST /api/v1/fee-payments/:id/unvoid
+feePaymentsRouter.post('/:id/unvoid', enforceSubscriptionReadOnly, writePerm, async (c) => {
+  const firm = c.get('firm') as schema.Firm;
+  const user = c.get('user') as schema.User;
+  const id = c.req.param('id') as string;
+  const db = getDb(c.env.DB);
+
+  const rows = await db
+    .select()
+    .from(schema.feePayments)
+    .where(and(eq(schema.feePayments.id, id), eq(schema.feePayments.firmId, firm.id), isNull(schema.feePayments.deletedAt)))
+    .limit(1);
+  const payment = rows[0];
+  if (!payment) return c.json({ error: 'NotFound', message: 'Fee payment not found' }, 404);
+  if (payment.caseId && !(await canUserSeeCaseId(db, firm, user, payment.caseId))) {
+    return c.json({ error: 'NotFound', message: 'Fee payment not found' }, 404);
+  }
+  if (payment.status !== 'void') return c.json({ error: 'BadRequest', message: 'Only voided payments can be un-voided' }, 400);
+
+  if (payment.feeAgreementId) {
+    const agrRows = await db
+      .select()
+      .from(schema.feeAgreements)
+      .where(and(eq(schema.feeAgreements.id, payment.feeAgreementId), eq(schema.feeAgreements.firmId, firm.id), isNull(schema.feeAgreements.deletedAt)))
+      .limit(1);
+    const agr = agrRows[0];
+    if (!agr || agr.status !== 'active') {
+      return c.json({ error: 'BadRequest', message: 'Cannot un-void payment linked to an inactive, voided, or deleted agreement' }, 400);
+    }
+  }
+
+  const now = new Date().toISOString();
+  const updates = {
+    status: 'posted' as const,
+    voidReason: null,
+    voidedBy: null,
+    voidedAt: null,
+    updatedAt: now,
+    updatedBy: user.id,
+  };
+
+  await db.batch([
+    db.update(schema.feePayments).set(updates).where(and(eq(schema.feePayments.id, id), eq(schema.feePayments.firmId, firm.id))),
+    db.insert(schema.auditLog).values(
+      buildAuditEntry({
+        firmId: firm.id,
+        userId: user.id,
+        userName: user.name,
+        entity: 'FeePayment',
+        entityId: id,
+        action: 'UNVOID',
+        oldValue: { status: payment.status, voidReason: payment.voidReason },
+        newValue: { status: 'posted' },
+        now,
+      })
+    ),
+  ] as any);
+
+  const [enriched] = await enrichPayments(db, firm.id, [{ ...payment, ...updates }]);
+  return c.json(enriched);
+});
