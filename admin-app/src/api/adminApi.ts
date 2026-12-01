@@ -30,7 +30,7 @@ function getAdminApiBase(): string {
       return url.replace(/\/+$/, '');
     }
   }
-  return 'https://legalmanagement-in.azurewebsites.net';
+  return '';
 }
 
 const API_BASE = getAdminApiBase();
