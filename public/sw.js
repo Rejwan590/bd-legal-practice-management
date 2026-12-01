@@ -4,7 +4,7 @@
  * Guard: Bypasses /admin/ (Super Admin) and /api/ (REST API) completely.
  */
 
-const CACHE_NAME = 'echamber-shell-v3';
+const CACHE_NAME = 'echamber-shell-v4';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
@@ -68,7 +68,10 @@ self.addEventListener('fetch', (event) => {
   // 4. HTML Navigation: Network-first to always serve the latest chamber build
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => caches.match('/index.html'))
+      fetch(request).catch(async () => {
+        const cached = (await caches.match('/index.html')) || (await caches.match('/'));
+        return cached || Response.error();
+      })
     );
     return;
   }
@@ -96,6 +99,9 @@ self.addEventListener('fetch', (event) => {
 
   // 6. Default: Network with cache fallback
   event.respondWith(
-    fetch(request).catch(() => caches.match(request))
+    fetch(request).catch(async () => {
+      const cached = await caches.match(request);
+      return cached || Response.error();
+    })
   );
 });

@@ -3,6 +3,11 @@
 Rule: read ARCHITECTURE.md and this file before starting. Update this file before stopping. Never put secrets or real client data here.
 
 ## Current status
+- [x] **Fix Archived Client Restore & Service Worker Fallback Response (`cloudflare` branch)**:
+  - Fixed `POST /api/v1/clients/:id/restore` in `server-cloudflare/src/routes/clients.ts` to clear `archived: false` alongside `deletedAt: null` (matching Express server behavior so archived clients restore cleanly).
+  - Fixed `public/sw.js` (`CACHE_NAME = 'echamber-shell-v4'`) so failed `fetch()` fallbacks return `Response.error()` when `caches.match()` returns `undefined`, preventing `Uncaught (in promise) TypeError: Failed to convert value to 'Response'`.
+  - Added archive + restore regression assertion in `server-cloudflare/tests/cloudflareBackend.test.ts` (`36 passed (36)`).
+
 - [x] **Public Landing Page & Super Admin Website CMS (Stages 1–4, Local Uncommitted)**:
   - **Stage 1 — Cloudflare Backend (`server-cloudflare/`)**:
     - Added migration `0005_landing_site.sql` and Drizzle tables (`site_settings`, `site_sections`, `site_updates`, `site_videos`) as intentional firm-agnostic platform exceptions alongside `plans`, `platform_admins`, `admin_audit`.

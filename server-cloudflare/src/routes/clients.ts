@@ -296,7 +296,7 @@ clientsRouter.post('/:id/restore', enforceSubscriptionReadOnly, requirePermissio
   await db.batch([
     db
       .update(schema.clients)
-      .set({ deletedAt: null, updatedAt: now, updatedBy: user.id })
+      .set({ archived: false, deletedAt: null, updatedAt: now, updatedBy: user.id })
       .where(and(eq(schema.clients.id, id), eq(schema.clients.firmId, firmId))),
     db.insert(schema.auditLog).values(
       buildAuditEntry({
@@ -306,14 +306,14 @@ clientsRouter.post('/:id/restore', enforceSubscriptionReadOnly, requirePermissio
         entity: 'Client',
         entityId: id,
         action: 'UPDATE',
-        oldValue: { deletedAt: existing.deletedAt },
-        newValue: { deletedAt: null, restored: true },
+        oldValue: { archived: existing.archived, deletedAt: existing.deletedAt },
+        newValue: { archived: false, deletedAt: null, restored: true },
         now,
       })
     ),
   ] as any);
 
-  return c.json({ ...existing, deletedAt: null, updatedAt: now });
+  return c.json({ ...existing, archived: false, deletedAt: null, updatedAt: now, updatedBy: user.id });
 });
 
 // GET /api/v1/clients/:id/overview

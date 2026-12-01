@@ -155,6 +155,32 @@ describe('BD Legal Cloudflare Workers Backend Test Suite', () => {
     const data = (await res.json() as any);
     expect(data.name).toBe('Kazi Nazrul Islam');
     clientAId = data.id;
+
+    // Archive and restore client -> clears archived flag back to false
+    const archRes = await app.request(
+      `/api/v1/clients/${clientAId}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Cookie: ownerCookie },
+        body: JSON.stringify({ archived: true }),
+      },
+      env
+    );
+    expect(archRes.status).toBe(200);
+    expect(((await archRes.json()) as any).archived).toBe(true);
+
+    const restoreRes = await app.request(
+      `/api/v1/clients/${clientAId}/restore`,
+      {
+        method: 'POST',
+        headers: { Cookie: ownerCookie },
+      },
+      env
+    );
+    expect(restoreRes.status).toBe(200);
+    const restoredClient = (await restoreRes.json()) as any;
+    expect(restoredClient.archived).toBe(false);
+    expect(restoredClient.deletedAt).toBeNull();
   });
 
   // 6. Create Case
