@@ -1940,6 +1940,82 @@ describe('BD Legal Cloudflare Workers Backend Test Suite', () => {
       env
     );
     expect(bvWriteRes.status).toBe(403);
+
+    // Owner-only soft delete on fee agreements, fee payments, and expenses
+    const tempAgrRes = await app.request(
+      '/api/v1/fee-agreements',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: firmDOwnerCookie },
+        body: JSON.stringify({
+          clientId: firmDClientId,
+          caseId: null,
+          feeType: 'fixed',
+          agreedAmountPaisa: 50000,
+          agreementDate: '2026-12-01',
+        }),
+      },
+      env
+    );
+    expect(tempAgrRes.status).toBe(201);
+    const tempAgr = (await tempAgrRes.json()) as any;
+
+    const tempPayRes = await app.request(
+      '/api/v1/fee-payments',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: firmDOwnerCookie },
+        body: JSON.stringify({
+          feeAgreementId: tempAgr.id,
+          paymentDate: '2026-12-01',
+          amountPaisa: 25000,
+          method: 'cash',
+          purposeNote: 'Temp test payment',
+          idempotencyKey: `del-pay-${Date.now()}`,
+        }),
+      },
+      env
+    );
+    expect(tempPayRes.status).toBe(201);
+    const tempPay = (await tempPayRes.json()) as any;
+
+    const catsRes = await app.request('/api/v1/expenses/categories', { headers: { Cookie: firmDOwnerCookie } }, env);
+    const cats = (await catsRes.json()) as any[];
+    const tempExpRes = await app.request(
+      '/api/v1/expenses',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: firmDOwnerCookie },
+        body: JSON.stringify({
+          clientId: firmDClientId,
+          caseId: null,
+          categoryId: cats[0].id,
+          expenseDate: '2026-12-01',
+          amountPaisa: 10000,
+          description: 'Temp test expense',
+        }),
+      },
+      env
+    );
+    expect(tempExpRes.status).toBe(201);
+    const tempExp = (await tempExpRes.json()) as any;
+
+    // Staff cannot delete billing records (403)
+    expect((await app.request(`/api/v1/fee-agreements/${tempAgr.id}`, { method: 'DELETE', headers: { Cookie: bvCookie } }, env)).status).toBe(403);
+    expect((await app.request(`/api/v1/fee-payments/${tempPay.id}`, { method: 'DELETE', headers: { Cookie: bvCookie } }, env)).status).toBe(403);
+    expect((await app.request(`/api/v1/expenses/${tempExp.id}`, { method: 'DELETE', headers: { Cookie: bvCookie } }, env)).status).toBe(403);
+
+    // Owner soft-deletes agreement (detaches linked payment), then payment, then expense
+    expect((await app.request(`/api/v1/fee-agreements/${tempAgr.id}`, { method: 'DELETE', headers: { Cookie: firmDOwnerCookie } }, env)).status).toBe(200);
+    expect((await app.request(`/api/v1/fee-agreements/${tempAgr.id}`, { headers: { Cookie: firmDOwnerCookie } }, env)).status).toBe(404);
+    const detachedPay = (await (await app.request(`/api/v1/fee-payments/${tempPay.id}`, { headers: { Cookie: firmDOwnerCookie } }, env)).json()) as any;
+    expect(detachedPay.feeAgreementId).toBeNull();
+
+    expect((await app.request(`/api/v1/fee-payments/${tempPay.id}`, { method: 'DELETE', headers: { Cookie: firmDOwnerCookie } }, env)).status).toBe(200);
+    expect((await app.request(`/api/v1/fee-payments/${tempPay.id}`, { headers: { Cookie: firmDOwnerCookie } }, env)).status).toBe(404);
+
+    expect((await app.request(`/api/v1/expenses/${tempExp.id}`, { method: 'DELETE', headers: { Cookie: firmDOwnerCookie } }, env)).status).toBe(200);
+    expect((await app.request(`/api/v1/expenses/${tempExp.id}`, { headers: { Cookie: firmDOwnerCookie } }, env)).status).toBe(404);
   });
 
   it('24. Phase 9 Calendar Aggregation, Cause List (Asia/Dhaka) & Automated Reminders lifecycle on Cloudflare Workers + D1', async () => {

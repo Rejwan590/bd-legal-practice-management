@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { Env, authMiddleware, enforceSubscriptionReadOnly, requireAnyPermission } from '../middleware/auth';
+import { Env, authMiddleware, enforceSubscriptionReadOnly, requireAnyPermission, requireOwner } from '../middleware/auth';
 import { getDb } from '../db/client';
 import * as schema from '../db/schema';
 import { eq, and, isNull, desc } from 'drizzle-orm';
@@ -460,6 +460,52 @@ feeAgreementsRouter.post('/:id/void', enforceSubscriptionReadOnly, writePerm, as
 
   const [enriched] = await enrichAgreements(db, firm.id, [{ ...existing, status: 'void', updatedAt: now, updatedBy: user.id }]);
   return c.json(enriched);
+});
+
+// DELETE /api/v1/fee-agreements/:id (Owner-only soft delete)
+feeAgreementsRouter.delete('/:id', enforceSubscriptionReadOnly, requireOwner, async (c) => {
+  const firm = c.get('firm') as schema.Firm;
+  const user = c.get('user') as schema.User;
+  const id = c.req.param('id') as string;
+  const db = getDb(c.env.DB);
+
+  const rows = await db
+    .select()
+    .from(schema.feeAgreements)
+    .where(and(eq(schema.feeAgreements.id, id), eq(schema.feeAgreements.firmId, firm.id), isNull(schema.feeAgreements.deletedAt)))
+    .limit(1);
+  const existing = rows[0];
+  if (!existing) return c.json({ error: 'NotFound', message: 'Fee agreement not found' }, 404);
+  if (existing.caseId && !(await canUserSeeCaseId(db, firm, user, existing.caseId))) {
+    return c.json({ error: 'NotFound', message: 'Fee agreement not found' }, 404);
+  }
+
+  const now = new Date().toISOString();
+  await db.batch([
+    db
+      .update(schema.feePayments)
+      .set({ feeAgreementId: null, legacyUnassigned: true, updatedAt: now, updatedBy: user.id })
+      .where(and(eq(schema.feePayments.firmId, firm.id), eq(schema.feePayments.feeAgreementId, id), isNull(schema.feePayments.deletedAt))),
+    db
+      .update(schema.feeAgreements)
+      .set({ deletedAt: now, updatedAt: now, updatedBy: user.id })
+      .where(and(eq(schema.feeAgreements.id, id), eq(schema.feeAgreements.firmId, firm.id))),
+    db.insert(schema.auditLog).values(
+      buildAuditEntry({
+        firmId: firm.id,
+        userId: user.id,
+        userName: user.name,
+        entity: 'FeeAgreement',
+        entityId: id,
+        action: 'DELETE',
+        oldValue: existing,
+        newValue: { deletedAt: now },
+        now,
+      })
+    ),
+  ] as any);
+
+  return c.json({ success: true, softDeleted: true });
 });
 
 // GET /api/v1/fee-agreements/:id/changes

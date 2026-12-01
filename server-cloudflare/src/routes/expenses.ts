@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { Env, authMiddleware, enforceSubscriptionReadOnly, requireAnyPermission } from '../middleware/auth';
+import { Env, authMiddleware, enforceSubscriptionReadOnly, requireAnyPermission, requireOwner } from '../middleware/auth';
 import { getDb } from '../db/client';
 import * as schema from '../db/schema';
 import { eq, and, isNull, desc, asc } from 'drizzle-orm';
@@ -431,4 +431,46 @@ expensesRouter.post('/:id/void', enforceSubscriptionReadOnly, expWritePerm, asyn
 
   const [enriched] = await enrichExpenses(db, firm.id, [{ ...existing, ...updates }]);
   return c.json(enriched);
+});
+
+// DELETE /api/v1/expenses/:id (Owner-only soft delete)
+expensesRouter.delete('/:id', enforceSubscriptionReadOnly, requireOwner, async (c) => {
+  const firm = c.get('firm') as schema.Firm;
+  const user = c.get('user') as schema.User;
+  const id = c.req.param('id') as string;
+  const db = getDb(c.env.DB);
+
+  const rows = await db
+    .select()
+    .from(schema.expenses)
+    .where(and(eq(schema.expenses.id, id), eq(schema.expenses.firmId, firm.id), isNull(schema.expenses.deletedAt)))
+    .limit(1);
+  const existing = rows[0];
+  if (!existing) return c.json({ error: 'NotFound', message: 'Expense not found' }, 404);
+  if (existing.caseId && !(await canUserSeeCaseId(db, firm, user, existing.caseId))) {
+    return c.json({ error: 'NotFound', message: 'Expense not found' }, 404);
+  }
+
+  const now = new Date().toISOString();
+  await db.batch([
+    db
+      .update(schema.expenses)
+      .set({ deletedAt: now, updatedAt: now, updatedBy: user.id })
+      .where(and(eq(schema.expenses.id, id), eq(schema.expenses.firmId, firm.id))),
+    db.insert(schema.auditLog).values(
+      buildAuditEntry({
+        firmId: firm.id,
+        userId: user.id,
+        userName: user.name,
+        entity: 'Expense',
+        entityId: id,
+        action: 'DELETE',
+        oldValue: existing,
+        newValue: { deletedAt: now },
+        now,
+      })
+    ),
+  ] as any);
+
+  return c.json({ success: true, softDeleted: true });
 });

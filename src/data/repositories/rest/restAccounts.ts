@@ -120,6 +120,12 @@ export class RestAccountsRepository implements IAccountsRepository {
     });
   }
 
+  async deleteAgreement(_context: SecurityContext, id: string): Promise<{ success: boolean; softDeleted: true }> {
+    return restFetch<{ success: boolean; softDeleted: true }>(`/fee-agreements/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
   async listAgreementChanges(_context: SecurityContext, agreementId: string): Promise<FeeAgreementChange[]> {
     return restFetch<FeeAgreementChange[]>(`/fee-agreements/${agreementId}/changes`);
   }
@@ -176,6 +182,12 @@ export class RestAccountsRepository implements IAccountsRepository {
     return restFetch<FeePayment>(`/fee-payments/${id}/void`, {
       method: 'POST',
       body: JSON.stringify({ reason }),
+    });
+  }
+
+  async deletePayment(_context: SecurityContext, id: string): Promise<{ success: boolean; softDeleted: true }> {
+    return restFetch<{ success: boolean; softDeleted: true }>(`/fee-payments/${id}`, {
+      method: 'DELETE',
     });
   }
 
@@ -263,6 +275,12 @@ export class RestAccountsRepository implements IAccountsRepository {
     return restFetch<Expense>(`/expenses/${id}/void`, {
       method: 'POST',
       body: JSON.stringify({ reason }),
+    });
+  }
+
+  async deleteExpense(_context: SecurityContext, id: string): Promise<{ success: boolean; softDeleted: true }> {
+    return restFetch<{ success: boolean; softDeleted: true }>(`/expenses/${id}`, {
+      method: 'DELETE',
     });
   }
 }

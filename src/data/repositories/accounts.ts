@@ -728,6 +728,51 @@ export class MockAccountsRepository implements IAccountsRepository {
     return updated;
   }
 
+  async deleteAgreement(context: SecurityContext, id: string): Promise<{ success: boolean; softDeleted: true }> {
+    const { currentUser } = context;
+    if (currentUser.role !== 'Owner') {
+      throw new Error('Permission denied: Only Chamber Owner can delete fee agreements');
+    }
+    assertNotReadOnly(currentUser.firmId);
+
+    const store = localStore.getData();
+    const existing = (store.feeAgreements || []).find(
+      (a) => a.id === id && a.firmId === currentUser.firmId && a.deletedAt === null
+    );
+    if (!existing) throw new Error('Fee agreement not found');
+
+    const now = new Date().toISOString();
+    localStore.mutate((data) => {
+      for (const p of data.feePayments || []) {
+        if (p.firmId === currentUser.firmId && p.feeAgreementId === id && p.deletedAt === null) {
+          p.feeAgreementId = null;
+          p.legacyUnassigned = true;
+          p.updatedAt = now;
+          p.updatedBy = currentUser.id;
+        }
+      }
+      const idx = (data.feeAgreements || []).findIndex((a) => a.id === id);
+      if (idx !== -1) {
+        data.feeAgreements![idx] = {
+          ...data.feeAgreements![idx],
+          deletedAt: now,
+          updatedAt: now,
+          updatedBy: currentUser.id,
+        };
+      }
+    });
+
+    await this.auditRepo.record(context, {
+      entity: 'FeeAgreement',
+      entityId: id,
+      action: 'DELETE',
+      oldValue: existing as unknown as Record<string, unknown>,
+      newValue: { deletedAt: now },
+    });
+
+    return { success: true, softDeleted: true };
+  }
+
   async listAgreementChanges(context: SecurityContext, agreementId: string): Promise<FeeAgreementChange[]> {
     if (!canReadBilling(context.currentUser)) {
       throw new Error('Permission denied: accounts.view or billing.view required');
@@ -1041,6 +1086,43 @@ export class MockAccountsRepository implements IAccountsRepository {
     return updated;
   }
 
+  async deletePayment(context: SecurityContext, id: string): Promise<{ success: boolean; softDeleted: true }> {
+    const { currentUser } = context;
+    if (currentUser.role !== 'Owner') {
+      throw new Error('Permission denied: Only Chamber Owner can delete fee payments');
+    }
+    assertNotReadOnly(currentUser.firmId);
+
+    const store = localStore.getData();
+    const existing = (store.feePayments || []).find(
+      (p) => p.id === id && p.firmId === currentUser.firmId && p.deletedAt === null
+    );
+    if (!existing) throw new Error('Fee payment not found');
+
+    const now = new Date().toISOString();
+    localStore.mutate((data) => {
+      const idx = (data.feePayments || []).findIndex((p) => p.id === id);
+      if (idx !== -1) {
+        data.feePayments![idx] = {
+          ...data.feePayments![idx],
+          deletedAt: now,
+          updatedAt: now,
+          updatedBy: currentUser.id,
+        };
+      }
+    });
+
+    await this.auditRepo.record(context, {
+      entity: 'FeePayment',
+      entityId: id,
+      action: 'DELETE',
+      oldValue: existing as unknown as Record<string, unknown>,
+      newValue: { deletedAt: now },
+    });
+
+    return { success: true, softDeleted: true };
+  }
+
   async listExpenseCategories(context: SecurityContext): Promise<ExpenseCategory[]> {
     const store = localStore.getData();
     let categories = (store.expenseCategories || []).filter(
@@ -1347,5 +1429,42 @@ export class MockAccountsRepository implements IAccountsRepository {
     });
 
     return updated;
+  }
+
+  async deleteExpense(context: SecurityContext, id: string): Promise<{ success: boolean; softDeleted: true }> {
+    const { currentUser } = context;
+    if (currentUser.role !== 'Owner') {
+      throw new Error('Permission denied: Only Chamber Owner can delete expenses');
+    }
+    assertNotReadOnly(currentUser.firmId);
+
+    const store = localStore.getData();
+    const existing = (store.expenses || []).find(
+      (e) => e.id === id && e.firmId === currentUser.firmId && e.deletedAt === null
+    );
+    if (!existing) throw new Error('Expense not found');
+
+    const now = new Date().toISOString();
+    localStore.mutate((data) => {
+      const idx = (data.expenses || []).findIndex((e) => e.id === id);
+      if (idx !== -1) {
+        data.expenses![idx] = {
+          ...data.expenses![idx],
+          deletedAt: now,
+          updatedAt: now,
+          updatedBy: currentUser.id,
+        };
+      }
+    });
+
+    await this.auditRepo.record(context, {
+      entity: 'Expense',
+      entityId: id,
+      action: 'DELETE',
+      oldValue: existing as unknown as Record<string, unknown>,
+      newValue: { deletedAt: now },
+    });
+
+    return { success: true, softDeleted: true };
   }
 }

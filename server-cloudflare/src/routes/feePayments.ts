@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { Env, authMiddleware, enforceSubscriptionReadOnly, requireAnyPermission } from '../middleware/auth';
+import { Env, authMiddleware, enforceSubscriptionReadOnly, requireAnyPermission, requireOwner } from '../middleware/auth';
 import { getDb, ChamberDatabase } from '../db/client';
 import * as schema from '../db/schema';
 import { eq, and, isNull, desc } from 'drizzle-orm';
@@ -367,4 +367,46 @@ feePaymentsRouter.post('/:id/void', enforceSubscriptionReadOnly, writePerm, asyn
 
   const [enriched] = await enrichPayments(db, firm.id, [{ ...payment, ...updates }]);
   return c.json(enriched);
+});
+
+// DELETE /api/v1/fee-payments/:id (Owner-only soft delete)
+feePaymentsRouter.delete('/:id', enforceSubscriptionReadOnly, requireOwner, async (c) => {
+  const firm = c.get('firm') as schema.Firm;
+  const user = c.get('user') as schema.User;
+  const id = c.req.param('id') as string;
+  const db = getDb(c.env.DB);
+
+  const rows = await db
+    .select()
+    .from(schema.feePayments)
+    .where(and(eq(schema.feePayments.id, id), eq(schema.feePayments.firmId, firm.id), isNull(schema.feePayments.deletedAt)))
+    .limit(1);
+  const payment = rows[0];
+  if (!payment) return c.json({ error: 'NotFound', message: 'Fee payment not found' }, 404);
+  if (payment.caseId && !(await canUserSeeCaseId(db, firm, user, payment.caseId))) {
+    return c.json({ error: 'NotFound', message: 'Fee payment not found' }, 404);
+  }
+
+  const now = new Date().toISOString();
+  await db.batch([
+    db
+      .update(schema.feePayments)
+      .set({ deletedAt: now, updatedAt: now, updatedBy: user.id })
+      .where(and(eq(schema.feePayments.id, id), eq(schema.feePayments.firmId, firm.id))),
+    db.insert(schema.auditLog).values(
+      buildAuditEntry({
+        firmId: firm.id,
+        userId: user.id,
+        userName: user.name,
+        entity: 'FeePayment',
+        entityId: id,
+        action: 'DELETE',
+        oldValue: payment,
+        newValue: { deletedAt: now },
+        now,
+      })
+    ),
+  ] as any);
+
+  return c.json({ success: true, softDeleted: true });
 });

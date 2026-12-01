@@ -3,6 +3,12 @@
 Rule: read ARCHITECTURE.md and this file before starting. Update this file before stopping. Never put secrets or real client data here.
 
 ## Current status
+- [x] **Owner-Only Permanent Delete with "What Happens" Warning for Billing Records (`cloudflare` branch)**:
+  - Added Owner-only soft delete endpoints (`DELETE /api/v1/fee-agreements/:id`, `/fee-payments/:id`, `/expenses/:id`) in `server-cloudflare/src/routes/` (`enforceSubscriptionReadOnly`, `requireOwner`, detaching linked payments when deleting an agreement, and writing `DELETE` `audit_log` rows).
+  - Added `deleteAgreement`, `deletePayment`, and `deleteExpense` to `src/data/interfaces.ts`, `RestAccountsRepository`, and `MockAccountsRepository` (`currentUser.role === 'Owner'`).
+  - Added `DeleteBillingRecordModal.tsx` showing an explicit "What happens when you delete this record" warning (ledger & balance removal, detached payments / retired receipt number, and permanent Audit Log trail), wired into `MattersBillingLedger.tsx` and `BillingRecordDetailModal.tsx` with bilingual `en.json`/`bn.json` keys.
+  - Added Owner-only soft-delete & staff `403` assertions in `server-cloudflare/tests/cloudflareBackend.test.ts` (`36 passed (36)`), and verified `npm run lint`, `npm run test:health` (`89 passed, 0 failed`), and `npm run build:pages`.
+
 - [x] **Remove Redundant Revise Fee Button (`MattersBillingLedger.tsx`)**:
   - Removed the duplicate **Revise Amount** button and `ReviseAgreementModal` wiring from `src/modules/billing/MattersBillingLedger.tsx` (and omitted `onReviseAgreement` on `BillingRecordDetailModal`), consolidating fee revisions into `EditAgreementModal`.
   - Verified `npm run lint`, `npm run test:health` (`89 total, 89 passed, 0 failed`), and `npm run build:pages`.

@@ -25,6 +25,7 @@ import {
   AlertTriangle,
   Clock,
   ExternalLink,
+  Trash2,
 } from 'lucide-react';
 import { formatBdt } from '../../utils/currency';
 import { getDhakaDateString, toDateInputValue } from '../../utils/dateUtils';
@@ -49,6 +50,7 @@ import { RecordPaymentModal } from './RecordPaymentModal';
 import { AddExpenseModal } from './AddExpenseModal';
 import { AttachPaymentModal } from './AttachPaymentModal';
 import { VoidRecordModal } from './VoidRecordModal';
+import { DeleteBillingRecordModal, DeleteBillingTarget } from './DeleteBillingRecordModal';
 import { BillingRecordDetailModal, SelectedBillingRecord } from './BillingRecordDetailModal';
 
 interface MattersBillingLedgerProps {
@@ -75,6 +77,7 @@ export const MattersBillingLedger: React.FC<MattersBillingLedgerProps> = ({
     can('accounts.manage') ||
     Boolean(currentUser?.active && (currentUser.role === 'Owner' || (currentUser.permissions as string[]).includes('billing.manage')));
   const canManageExpenses = can('expenses.record') || canManageBilling;
+  const isOwner = currentUser?.role === 'Owner';
   const isReadOnly = subscription.isReadOnly;
 
   const [section, setSection] = useState<LedgerSection>(() => (hasFinancialRead ? 'agreements' : 'expenses'));
@@ -112,6 +115,7 @@ export const MattersBillingLedger: React.FC<MattersBillingLedgerProps> = ({
     title: string;
     description: string;
   } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DeleteBillingTarget | null>(null);
 
   useEffect(() => {
     setPage(1);
@@ -717,6 +721,23 @@ export const MattersBillingLedger: React.FC<MattersBillingLedgerProps> = ({
                                     </button>
                                   </>
                                 )}
+                                {!isReadOnly && isOwner && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setDeleteTarget({
+                                        kind: 'agreement',
+                                        id: agr.id,
+                                        title: t('billing.deleteAgreementTitle', 'Delete Fee Agreement'),
+                                        description: `${agr.clientName || ''} · ${formatBdt(agr.agreedAmountPaisa, { lang: i18n.language })}`,
+                                      })
+                                    }
+                                    title={t('billing.deleteOwnerOnly', 'Delete (Owner Only)')}
+                                    className="p-2 text-rose-700 hover:bg-rose-50 rounded-lg min-h-[36px] min-w-[36px] inline-flex items-center justify-center"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
                               </div>
                             </td>
                           </tr>
@@ -827,6 +848,23 @@ export const MattersBillingLedger: React.FC<MattersBillingLedgerProps> = ({
                                   className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg min-h-[36px] min-w-[36px] inline-flex items-center justify-center"
                                 >
                                   <Ban className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                              {!isReadOnly && isOwner && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDeleteTarget({
+                                      kind: 'payment',
+                                      id: pay.id,
+                                      title: t('billing.deletePaymentTitle', 'Delete Payment Receipt'),
+                                      description: `${pay.receiptNumber} · ${formatBdt(pay.amountPaisa, { lang: i18n.language })}`,
+                                    })
+                                  }
+                                  title={t('billing.deleteOwnerOnly', 'Delete (Owner Only)')}
+                                  className="p-2 text-rose-700 hover:bg-rose-50 rounded-lg min-h-[36px] min-w-[36px] inline-flex items-center justify-center"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
                                 </button>
                               )}
                             </div>
@@ -940,6 +978,23 @@ export const MattersBillingLedger: React.FC<MattersBillingLedgerProps> = ({
                                     <Ban className="w-3.5 h-3.5" />
                                   </button>
                                 </>
+                              )}
+                              {!isReadOnly && isOwner && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDeleteTarget({
+                                      kind: 'expense',
+                                      id: exp.id,
+                                      title: t('billing.deleteExpenseTitle', 'Delete Expense Entry'),
+                                      description: `${exp.description} · ${formatBdt(exp.amountPaisa, { lang: i18n.language })}`,
+                                    })
+                                  }
+                                  title={t('billing.deleteOwnerOnly', 'Delete (Owner Only)')}
+                                  className="p-2 text-rose-700 hover:bg-rose-50 rounded-lg min-h-[36px] min-w-[36px] inline-flex items-center justify-center"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
                               )}
                             </div>
                           </td>
@@ -1088,6 +1143,30 @@ export const MattersBillingLedger: React.FC<MattersBillingLedgerProps> = ({
             description: `${exp.description} · ${formatBdt(exp.amountPaisa, { lang: i18n.language })}`,
           })
         }
+        onDeleteAgreement={(agr) =>
+          setDeleteTarget({
+            kind: 'agreement',
+            id: agr.id,
+            title: t('billing.deleteAgreementTitle', 'Delete Fee Agreement'),
+            description: `${agr.clientName || ''} · ${formatBdt(agr.agreedAmountPaisa, { lang: i18n.language })}`,
+          })
+        }
+        onDeletePayment={(pay) =>
+          setDeleteTarget({
+            kind: 'payment',
+            id: pay.id,
+            title: t('billing.deletePaymentTitle', 'Delete Payment Receipt'),
+            description: `${pay.receiptNumber} · ${formatBdt(pay.amountPaisa, { lang: i18n.language })}`,
+          })
+        }
+        onDeleteExpense={(exp) =>
+          setDeleteTarget({
+            kind: 'expense',
+            id: exp.id,
+            title: t('billing.deleteExpenseTitle', 'Delete Expense Entry'),
+            description: `${exp.description} · ${formatBdt(exp.amountPaisa, { lang: i18n.language })}`,
+          })
+        }
       />
 
       {voidTarget && (
@@ -1109,6 +1188,23 @@ export const MattersBillingLedger: React.FC<MattersBillingLedgerProps> = ({
           }}
         />
       )}
+
+      <DeleteBillingRecordModal
+        isOpen={Boolean(deleteTarget)}
+        target={deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={async (target) => {
+          if (!currentUser) return;
+          if (target.kind === 'agreement') {
+            await repos.accounts.deleteAgreement({ currentUser }, target.id);
+          } else if (target.kind === 'payment') {
+            await repos.accounts.deletePayment({ currentUser }, target.id);
+          } else {
+            await repos.accounts.deleteExpense({ currentUser }, target.id);
+          }
+          handleMutationSuccess();
+        }}
+      />
     </div>
   );
 };

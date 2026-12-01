@@ -607,6 +607,7 @@ export interface IAccountsRepository {
   reviseAgreement(context: SecurityContext, id: string, newAmountPaisa: number, reason: string): Promise<FeeAgreement>;
   closeAgreement(context: SecurityContext, id: string): Promise<FeeAgreement>;
   voidAgreement(context: SecurityContext, id: string, reason: string): Promise<FeeAgreement>;
+  deleteAgreement(context: SecurityContext, id: string): Promise<{ success: boolean; softDeleted: true }>;
   listAgreementChanges(context: SecurityContext, agreementId: string): Promise<FeeAgreementChange[]>;
 
   listPayments(context: SecurityContext, filter?: { clientId?: string; caseId?: string; feeAgreementId?: string; status?: string; legacyUnassigned?: boolean; method?: string; search?: string }): Promise<FeePayment[]>;
@@ -627,6 +628,7 @@ export interface IAccountsRepository {
     }
   ): Promise<FeePayment>;
   voidPayment(context: SecurityContext, id: string, reason: string): Promise<FeePayment>;
+  deletePayment(context: SecurityContext, id: string): Promise<{ success: boolean; softDeleted: true }>;
   attachPaymentToAgreement(context: SecurityContext, paymentId: string, feeAgreementId: string): Promise<FeePayment>;
 
   listExpenseCategories(context: SecurityContext): Promise<ExpenseCategory[]>;
@@ -657,6 +659,7 @@ export interface IAccountsRepository {
     }
   ): Promise<Expense>;
   voidExpense(context: SecurityContext, id: string, reason: string): Promise<Expense>;
+  deleteExpense(context: SecurityContext, id: string): Promise<{ success: boolean; softDeleted: true }>;
 }
 
 export interface IChamberExpenseRepository {

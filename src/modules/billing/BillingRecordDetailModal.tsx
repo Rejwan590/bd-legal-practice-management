@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../foundation/AuthContext';
 import { getRepositories } from '../../data/repositories';
 import { AgreementRecord, ExpenseRecord, FeeAgreementChange, PaymentRecord } from '../../data/types';
-import { FileText, CreditCard, Receipt, History, Edit2, Ban, CheckCircle, Link } from 'lucide-react';
+import { FileText, CreditCard, Receipt, History, Edit2, Ban, CheckCircle, Link, Trash2 } from 'lucide-react';
 import { ResponsiveModal } from '../../components/responsive/ResponsiveModal';
 import { formatBdt } from '../../utils/currency';
 import { formatDhakaDate } from '../../utils/dateUtils';
@@ -25,10 +25,13 @@ interface BillingRecordDetailModalProps {
   onRecordPaymentForAgreement?: (agreement: AgreementRecord) => void;
   onCloseAgreement?: (agreement: AgreementRecord) => void;
   onVoidAgreement?: (agreement: AgreementRecord) => void;
+  onDeleteAgreement?: (agreement: AgreementRecord) => void;
   onAttachPayment?: (payment: PaymentRecord) => void;
   onVoidPayment?: (payment: PaymentRecord) => void;
+  onDeletePayment?: (payment: PaymentRecord) => void;
   onEditExpense?: (expense: ExpenseRecord) => void;
   onVoidExpense?: (expense: ExpenseRecord) => void;
+  onDeleteExpense?: (expense: ExpenseRecord) => void;
 }
 
 export const BillingRecordDetailModal: React.FC<BillingRecordDetailModalProps> = ({
@@ -43,14 +46,18 @@ export const BillingRecordDetailModal: React.FC<BillingRecordDetailModalProps> =
   onRecordPaymentForAgreement,
   onCloseAgreement,
   onVoidAgreement,
+  onDeleteAgreement,
   onAttachPayment,
   onVoidPayment,
+  onDeletePayment,
   onEditExpense,
   onVoidExpense,
+  onDeleteExpense,
 }) => {
   const { t, i18n } = useTranslation();
   const { currentUser } = useAuth();
   const repos = getRepositories();
+  const isOwner = currentUser?.role === 'Owner';
 
   const [changes, setChanges] = useState<FeeAgreementChange[]>([]);
   const [loadingChanges, setLoadingChanges] = useState(false);
@@ -218,6 +225,48 @@ export const BillingRecordDetailModal: React.FC<BillingRecordDetailModalProps> =
               </button>
             )}
           </>
+        )}
+
+        {!isReadOnly && isOwner && item.kind === 'agreement' && onDeleteAgreement && (
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onDeleteAgreement(item.record);
+            }}
+            className="px-3 py-2 text-xs font-medium bg-rose-600 text-white rounded-lg hover:bg-rose-700 min-h-[44px] inline-flex items-center gap-1.5"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            {t('common.delete', 'Delete')}
+          </button>
+        )}
+
+        {!isReadOnly && isOwner && item.kind === 'payment' && onDeletePayment && (
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onDeletePayment(item.record);
+            }}
+            className="px-3 py-2 text-xs font-medium bg-rose-600 text-white rounded-lg hover:bg-rose-700 min-h-[44px] inline-flex items-center gap-1.5"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            {t('common.delete', 'Delete')}
+          </button>
+        )}
+
+        {!isReadOnly && isOwner && item.kind === 'expense' && onDeleteExpense && (
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onDeleteExpense(item.record);
+            }}
+            className="px-3 py-2 text-xs font-medium bg-rose-600 text-white rounded-lg hover:bg-rose-700 min-h-[44px] inline-flex items-center gap-1.5"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            {t('common.delete', 'Delete')}
+          </button>
         )}
       </div>
 
